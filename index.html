@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>身長比較ツール | misc_height_tools</title>
+<style>
+  :root{
+    --bg:#faf7f2; --panel:#ffffff; --ink:#33302b; --muted:#7a7368;
+    --accent:#c65d7b; --accent2:#4a7a9e; --line:#e3dccf;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+       background:var(--bg);color:var(--ink)}
+  header{padding:16px 20px 4px}
+  h1{font-size:20px;margin:0}
+  header p{color:var(--muted);font-size:13px;margin:4px 0 0}
+  main{display:flex;flex-wrap:wrap;gap:16px;padding:16px 20px 32px;align-items:flex-start}
+  .stage{flex:1 1 560px;background:var(--panel);border:1px solid var(--line);
+         border-radius:12px;padding:12px}
+  .side{flex:0 1 340px;display:flex;flex-direction:column;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  .card h2{font-size:14px;margin:0 0 10px}
+  svg{width:100%;height:auto;display:block}
+  .tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  button{font:inherit;font-size:13px;padding:6px 14px;border-radius:999px;
+         border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+  button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  label.row{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0}
+  label.row span.name{flex:0 0 118px}
+  label.row output{flex:0 0 64px;text-align:right;font-variant-numeric:tabular-nums}
+  input[type=range]{flex:1;accent-color:var(--accent)}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px}
+  .checks label{display:flex;gap:6px;align-items:center;cursor:pointer}
+  table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left}
+  th{color:var(--muted);font-weight:normal}
+  td.num,th.num{text-align:right}
+  .note{font-size:12px;color:var(--muted);line-height:1.6}
+  .big{font-size:15px}
+  .big b{color:var(--accent)}
+  footer{padding:0 20px 24px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>身長比較ツール</h1>
+  <p>彼女の身長・頭身を動かして、相手や日常の物との寸法差を見るための道具。数値はすべてcm。</p>
+</header>
+
+<main>
+  <section class="stage">
+    <div class="tabs" id="seedTabs"></div>
+    <div class="tabs" id="postureTabs"></div>
+    <svg id="scene" viewBox="0 0 920 640" role="img" aria-label="身長比較図"></svg>
+    <p class="note" id="sceneNote"></p>
+  </section>
+
+  <div class="side">
+    <section class="card">
+      <h2>人物</h2>
+      <label class="row"><span class="name">彼女の身長</span>
+        <input type="range" id="girlH"><output id="girlHOut"></output></label>
+      <label class="row"><span class="name">彼女の頭身</span>
+        <input type="range" id="girlHeads" min="6.5" max="9.5" step="0.1">
+        <output id="girlHeadsOut"></output></label>
+      <label class="row"><span class="name" id="male1Name"></span>
+        <input type="range" id="male1H" min="110" max="200" step="1">
+        <output id="male1HOut"></output></label>
+      <label class="row"><span class="name" id="male2Name"></span>
+        <input type="range" id="male2H" min="110" max="210" step="1">
+        <output id="male2HOut"></output></label>
+      <p class="note">頭身を変えても身長cmは変わらない。頭の大きさ＝身長÷頭身。</p>
+    </section>
+
+    <section class="card">
+      <h2>比較オブジェクト（実寸）</h2>
+      <div class="checks" id="objectChecks"></div>
+      <label class="row"><span class="name">電車ドア高さ</span>
+        <input type="range" id="trainDoorH" min="180" max="185" step="1" value="183">
+        <output id="trainDoorHOut"></output></label>
+    </section>
+
+    <section class="card">
+      <h2>寸法メモ</h2>
+      <div id="memo"></div>
+    </section>
+
+    <section class="card">
+      <h2>手と足の大きさ</h2>
+      <svg id="limbs" viewBox="0 0 320 190" role="img" aria-label="手足の比較"></svg>
+      <div id="limbMemo"></div>
+      <p class="note">手の長さ≒身長の10.8%、足の長さ≒身長の15.2%として計算した目安。実測とはずれる。</p>
+    </section>
+  </div>
+</main>
+
+<footer>misc_height_tools — 静的サイト（GitHub Pages対応）。外部ライブラリ不使用。</footer>
+
+<script>
+"use strict";
+const SVGNS = "http://www.w3.org/2000/svg";
+function el(name, attrs, parent, text){
+  const n = document.createElementNS(SVGNS, name);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  if (parent) parent.appendChild(n);
+  return n;
+}
+const $ = id => document.getElementById(id);
+const fmt = v => (Math.round(v * 10) / 10).toString().replace(/\.0$/, "");
+
+/* ---------- 種（既定値） ---------- */
+const SEEDS = [
+  { id:"onii", label:"お兄さんの夏",
+    girl:{min:175, max:190, value:190, heads:9},
+    males:[{name:"同級生", h:135},{name:"お兄さん", h:165}],
+    note:"小5の彼女175→190cm、同級生135cm、お兄さん165cm。ドア200cmには届かない未完の締め。" },
+  { id:"middle", label:"220cm中学生",
+    girl:{min:200, max:220, value:220, heads:9},
+    males:[{name:"彼", h:140},{name:"先輩", h:170}],
+    note:"春200cm→夏220cm。彼140cm（差80cm＝頭3つ分）、先輩170cm（差50cm）。ドア枠200cmは20cmかがむ。" },
+  { id:"free", label:"自由設定",
+    girl:{min:150, max:240, value:190, heads:8.5},
+    males:[{name:"相手A", h:140},{name:"相手B", h:170}],
+    note:"範囲を広げた自由設定。" },
+];
+
+/* ---------- 比較オブジェクト（実寸cm） ---------- */
+const OBJECTS = [
+  { id:"door",    label:"ドア",        h:200, kind:"door" },
+  { id:"train",   label:"電車のドア",  h:183, kind:"train" },
+  { id:"strap",   label:"つり革（下端）", h:160, kind:"strap" },
+  { id:"ceiling", label:"天井",        h:240, kind:"ceiling" },
+  { id:"desk",    label:"学校の机",    h:70,  kind:"desk" },
+  { id:"vending", label:"自販機",      h:183, kind:"vending" },
+  { id:"shelf",   label:"本棚",        h:180, kind:"shelf" },
+  { id:"meter",   label:"身長計",      h:200, kind:"meter" },
+  { id:"noren",   label:"暖簾（下端）", h:155, kind:"noren" },
+];
+
+const state = {
+  seed: SEEDS[0],
+  posture: "stand",           // stand | sit
+  girlH: 190, girlHeads: 9,
+  maleH: [135, 165],
+  objects: new Set(["door"]),
+  trainDoorH: 183,
+};
+
+/* ---------- 座標系：1cm = S px、床 = GROUND ---------- */
+const S = 2.05, GROUND = 600, W = 920;
+const Y = cm => GROUND - cm * S;
+
+/* ---------- 人物描画 ----------
+   頭身 heads から頭径 head = h/heads。
+   肩幅は身長の約15.5%（広すぎない値）に固定。 */
+function drawPerson(svg, cx, h, opts){
+  const { female, heads, color, label, sitting } = opts;
+  const head = h / heads;                 // 頭径cm
+  const shoulder = h * 0.155;             // 肩幅cm
+  const hipY = h * 0.52;                  // 股下の目安
+  const g = el("g", {}, svg);
+  const skin = "#f6d7c3", hair = female ? "#5a4038" : "#3c3630";
+  const cloth = color, cloth2 = female ? "#f3e9dc" : "#5b6b7a";
+
+  if (!sitting){
+    const headCy = Y(h - head / 2);
+    // 脚
+    const legW = Math.max(3.2, h * 0.028) * S;
+    const legTop = female ? Y(h * 0.46) : Y(hipY);
+    for (const sgn of [-1, 1]){
+      el("rect", { x: cx + sgn * shoulder * S * 0.22 - legW / 2, y: legTop,
+                   width: legW, height: GROUND - legTop,
+                   fill: female ? skin : cloth2, rx: legW / 2 }, g);
+      // 靴（足の長さ≒身長の15.2%を横向きに）
+      const foot = h * 0.152 * S;
+      el("rect", { x: cx + sgn * shoulder * S * 0.22 - foot * 0.32, y: GROUND - 7,
+                   width: foot, height: 7, fill: "#8a6f5c", rx: 3 }, g);
+    }
+    // 胴（肩幅は控えめに）
+    const shoulderY = Y(h - head * 1.12);
+    const waistY = Y(hipY + head * 0.25);
+    el("path", { d: `M ${cx - shoulder*S/2} ${shoulderY}
+                     L ${cx + shoulder*S/2} ${shoulderY}
+                     L ${cx + shoulder*S*0.34} ${waistY}
+                     L ${cx - shoulder*S*0.34} ${waistY} Z`,
+                 fill: cloth }, g);
+    // 腕（肩から股の少し上まで）
+    const armW = Math.max(2.6, h * 0.02) * S;
+    for (const sgn of [-1, 1]){
+      el("line", { x1: cx + sgn * shoulder * S / 2, y1: shoulderY + 4,
+                   x2: cx + sgn * (shoulder * S / 2 + head * S * 0.16),
+                   y2: Y(h * 0.47), stroke: skin, "stroke-width": armW,
+                   "stroke-linecap": "round" }, g);
+      // 手（長さ≒身長の10.8%）
+      el("ellipse", { cx: cx + sgn * (shoulder * S / 2 + head * S * 0.16),
+                      cy: Y(h * 0.47) + h * 0.054 * S,
+                      rx: h * 0.026 * S, ry: h * 0.054 * S, fill: skin }, g);
+    }
+    if (female){
+      // スカート（腰から膝上）
+      const skirtTop = Y(hipY + head * 0.3), skirtBot = Y(h * 0.40);
+      el("path", { d: `M ${cx - shoulder*S*0.36} ${skirtTop}
+                       L ${cx + shoulder*S*0.36} ${skirtTop}
+                       L ${cx + shoulder*S*0.62} ${skirtBot}
+                       L ${cx - shoulder*S*0.62} ${skirtBot} Z`,
+                   fill: cloth2, stroke: "#d8c9b4" }, g);
+    }
+    // 頭
+    el("circle", { cx, cy: headCy, r: head * S / 2, fill: skin }, g);
+    if (female){
+      // ボブ：頭の上半分＋両脇を顎下まで
+      const r = head * S / 2;
+      el("path", { d: `M ${cx - r} ${headCy + r * 0.55}
+                       A ${r} ${r} 0 0 1 ${cx + r} ${headCy + r * 0.55}
+                       L ${cx + r * 0.82} ${headCy + r * 0.55}
+                       A ${r * 0.82} ${r * 0.82} 0 0 0 ${cx - r * 0.82} ${headCy + r * 0.55} Z`,
+                   fill: hair }, g);
+    } else {
+      // 短髪：上部だけ
+      const r = head * S / 2;
+      el("path", { d: `M ${cx - r} ${headCy - r * 0.1}
+                       A ${r} ${r} 0 0 1 ${cx + r} ${headCy - r * 0.1}
+                       A ${r * 0.92} ${r * 0.7} 0 0 0 ${cx - r} ${headCy - r * 0.1} Z`,
+                   fill: hair }, g);
+    }
+  } else {
+    /* 座位：椅子座面45cm、座高≒身長の52%、膝高（座面から）≒身長の25% */
+    const seat = 45, sittingH = h * 0.52, top = seat + sittingH;
+    const headCy = Y(top - head / 2);
+    const seatY = Y(seat);
+    // 椅子
+    el("rect", { x: cx - 26, y: seatY, width: 56, height: 6, fill: "#b09a7d" }, g);
+    el("rect", { x: cx - 30, y: Y(seat + 42), width: 6, height: 42 * S, fill: "#b09a7d" }, g);
+    for (const dx of [-20, 22])
+      el("rect", { x: cx + dx, y: seatY + 6, width: 5, height: GROUND - seatY - 6, fill: "#b09a7d" }, g);
+    // 大腿（水平）＋下腿（垂直）
+    const thigh = h * 0.245 * S, legW = Math.max(3.2, h * 0.028) * S;
+    el("rect", { x: cx - 8, y: seatY - legW, width: thigh, height: legW,
+                 fill: female ? skin : cloth2, rx: legW / 2 }, g);
+    el("rect", { x: cx - 8 + thigh - legW, y: seatY - legW, width: legW,
+                 height: GROUND - seatY + legW - 7,
+                 fill: female ? skin : cloth2, rx: legW / 2 }, g);
+    const foot = h * 0.152 * S;
+    el("rect", { x: cx - 8 + thigh - legW, y: GROUND - 7, width: foot, height: 7,
+                 fill: "#8a6f5c", rx: 3 }, g);
+    // 胴
+    const shoulderY = Y(top - head * 1.12);
+    el("path", { d: `M ${cx - shoulder*S/2} ${shoulderY}
+                     L ${cx + shoulder*S/2} ${shoulderY}
+                     L ${cx + shoulder*S*0.36} ${seatY}
+                     L ${cx - shoulder*S*0.36} ${seatY} Z`, fill: cloth }, g);
+    if (female){
+      el("path", { d: `M ${cx - shoulder*S*0.36} ${seatY - head*S*0.3}
+                       L ${cx + thigh * 0.72} ${seatY - legW}
+                       L ${cx + thigh * 0.72} ${seatY + 4}
+                       L ${cx - shoulder*S*0.4} ${seatY + 4} Z`,
+                   fill: cloth2, stroke: "#d8c9b4" }, g);
+    }
+    // 腕：肩から膝方向へ
+    const armW = Math.max(2.6, h * 0.02) * S;
+    el("line", { x1: cx + shoulder * S / 2, y1: shoulderY + 4,
+                 x2: cx + thigh * 0.62, y2: seatY - legW - 2,
+                 stroke: skin, "stroke-width": armW, "stroke-linecap": "round" }, g);
+    // 頭（髪は立位と同じ描き分け）
+    el("circle", { cx, cy: headCy, r: head * S / 2, fill: skin }, g);
+    const r = head * S / 2;
+    if (female){
+      el("path", { d: `M ${cx - r} ${headCy + r * 0.55}
+                       A ${r} ${r} 0 0 1 ${cx + r} ${headCy + r * 0.55}
+                       L ${cx + r * 0.82} ${headCy + r * 0.55}
+                       A ${r * 0.82} ${r * 0.82} 0 0 0 ${cx - r * 0.82} ${headCy + r * 0.55} Z`,
+                   fill: hair }, g);
+    } else {
+      el("path", { d: `M ${cx - r} ${headCy - r * 0.1}
+                       A ${r} ${r} 0 0 1 ${cx + r} ${headCy - r * 0.1}
+                       A ${r * 0.92} ${r * 0.7} 0 0 0 ${cx - r} ${headCy - r * 0.1} Z`,
+                   fill: hair }, g);
+    }
+    // 座位の頭頂ライン
+    el("line", { x1: cx - 46, y1: Y(top), x2: cx + 46, y2: Y(top),
+                 stroke: color, "stroke-dasharray": "4 3" }, g);
+    el("text", { x: cx, y: Y(top) - 6, "text-anchor": "middle",
+                 "font-size": 12, fill: color }, g, `頭頂 ${fmt(top)}cm`);
+  }
+  // ラベル
+  el("text", { x: cx, y: GROUND + 22, "text-anchor": "middle",
+               "font-size": 14, fill: "#33302b" }, g, label);
+  el("text", { x: cx, y: GROUND + 40, "text-anchor": "middle",
+               "font-size": 13, fill: "#7a7368" }, g, `${fmt(h)}cm`);
+}
+
+/* ---------- オブジェクト描画 ---------- */
+function drawObject(svg, obj, cx){
+  const h = obj.id === "train" ? state.trainDoorH : obj.h;
+  const g = el("g", {}, svg);
+  const line = "#b7ab97", fill = "#f1ead d".replace(" ", "");
+  const top = Y(h);
+  switch (obj.kind){
+    case "door":
+      el("rect", { x: cx - 46, y: top, width: 92, height: h * S, fill: "#f6efe2", stroke: line, "stroke-width": 3 }, g);
+      el("circle", { cx: cx + 34, cy: Y(100), r: 4, fill: line }, g);
+      break;
+    case "train":
+      el("rect", { x: cx - 62, y: top - 26, width: 124, height: h * S + 26, fill: "#e8edf0", stroke: line, "stroke-width": 3 }, g);
+      el("line", { x1: cx, y1: top, x2: cx, y2: GROUND, stroke: line, "stroke-width": 2 }, g);
+      el("rect", { x: cx - 50, y: top + 16, width: 40, height: 74, fill: "#cfdde6" }, g);
+      el("rect", { x: cx + 10, y: top + 16, width: 40, height: 74, fill: "#cfdde6" }, g);
+      break;
+    case "strap": {
+      const barY = Y(185);
+      el("line", { x1: cx - 60, y1: barY, x2: cx + 60, y2: barY, stroke: "#8a8a8a", "stroke-width": 5 }, g);
+      el("line", { x1: cx, y1: barY, x2: cx, y2: top - 16, stroke: "#8a8a8a", "stroke-width": 3 }, g);
+      el("circle", { cx, cy: top - 8, r: 9, fill: "none", stroke: "#8a8a8a", "stroke-width": 4 }, g);
+      break;
+    }
+    case "ceiling":
+      el("line", { x1: 30, y1: top, x2: W - 30, y2: top, stroke: line, "stroke-width": 4 }, g);
+      break;
+    case "desk":
+      el("rect", { x: cx - 55, y: top, width: 110, height: 7, fill: "#c9a877" }, g);
+      for (const dx of [-48, 42])
+        el("rect", { x: cx + dx, y: top + 7, width: 6, height: h * S - 7, fill: "#a98c63" }, g);
+      break;
+    case "vending":
+      el("rect", { x: cx - 44, y: top, width: 88, height: h * S, fill: "#d96a6a", stroke: line }, g);
+      el("rect", { x: cx - 34, y: top + 18, width: 52, height: 150, fill: "#f7e8e8" }, g);
+      for (let i = 0; i < 4; i++)
+        el("line", { x1: cx - 34, y1: top + 55 + i * 36, x2: cx + 18, y2: top + 55 + i * 36, stroke: "#c9a0a0" }, g);
+      el("rect", { x: cx - 34, y: GROUND - 52, width: 68, height: 34, fill: "#8f4a4a" }, g);
+      break;
+    case "shelf":
+      el("rect", { x: cx - 48, y: top, width: 96, height: h * S, fill: "#e6d7bd", stroke: line, "stroke-width": 3 }, g);
+      for (let i = 1; i < 5; i++){
+        const y = top + (h * S / 5) * i;
+        el("line", { x1: cx - 48, y1: y, x2: cx + 48, y2: y, stroke: line, "stroke-width": 3 }, g);
+        for (let b = 0; b < 6; b++)
+          el("rect", { x: cx - 42 + b * 15, y: y - 44, width: 10, height: 44,
+                       fill: ["#a8b8a0","#c4a3a3","#9db3c6","#d6c48f"][ (i + b) % 4 ] }, g);
+      }
+      break;
+    case "meter":
+      el("rect", { x: cx - 5, y: top, width: 10, height: h * S, fill: "#d9d2c2", stroke: line }, g);
+      for (let cm = 0; cm <= 200; cm += 10){
+        const long = cm % 50 === 0;
+        el("line", { x1: cx + 5, y1: Y(cm), x2: cx + 5 + (long ? 16 : 9), y2: Y(cm), stroke: "#8a7f6a" }, g);
+        if (long) el("text", { x: cx + 26, y: Y(cm) + 4, "font-size": 11, fill: "#7a7368" }, g, String(cm));
+      }
+      el("rect", { x: cx - 22, y: Y(state.girlH) - 3, width: 34, height: 6, fill: "#c65d7b" }, g);
+      break;
+    case "noren":
+      el("line", { x1: cx - 62, y1: Y(185), x2: cx + 62, y2: Y(185), stroke: "#8a6f5c", "stroke-width": 4 }, g);
+      for (let i = 0; i < 3; i++)
+        el("rect", { x: cx - 60 + i * 41, y: Y(185), width: 38, height: (185 - h) * S,
+                     fill: "#7d94a8", opacity: 0.85 }, g);
+      break;
+  }
+  // 高さライン＋ラベル
+  el("line", { x1: cx - 66, y1: top, x2: cx + 66, y2: top,
+               stroke: "#c65d7b", "stroke-dasharray": "5 4", opacity: 0.65 }, g);
+  el("text", { x: cx, y: top - 8, "text-anchor": "middle", "font-size": 12.5,
+               fill: "#9a4a63" }, g, `${obj.label} ${fmt(h)}cm`);
+}
+
+/* ---------- 手足パネル ---------- */
+function drawLimbs(){
+  const svg = $("limbs");
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const people = [
+    { name:"彼女", h:state.girlH, color:"#c65d7b" },
+    { name:state.seed.males[0].name, h:state.maleH[0], color:"#4a7a9e" },
+    { name:state.seed.males[1].name, h:state.maleH[1], color:"#7a9e6e" },
+  ];
+  const scale = 3.4; // px/cm（手足パネル専用）
+  people.forEach((p, i) => {
+    const hand = p.h * 0.108, foot = p.h * 0.152;
+    const x0 = 14 + i * 104;
+    // 手（簡略形：手のひら＋指）
+    const hw = hand * 0.44 * scale, hh = hand * scale;
+    const g = el("g", {}, svg);
+    el("rect", { x: x0, y: 16 + (34 - hand) * scale * 0.55, width: hw, height: hh * 0.62,
+                 rx: hw * 0.35, fill: p.color, opacity: 0.75 }, g);
+    for (let f = 0; f < 4; f++)
+      el("rect", { x: x0 + 2 + f * (hw / 4), y: 16 + (34 - hand) * scale * 0.55 - hh * 0.30,
+                   width: hw / 5.2, height: hh * 0.34, rx: 3, fill: p.color, opacity: 0.75 }, g);
+    el("text", { x: x0 + hw / 2, y: 128, "text-anchor": "middle", "font-size": 11.5,
+                 fill: "#33302b" }, g, `${p.name} 手 ${fmt(hand)}cm`);
+    // 足（横向き）
+    const fw = foot * scale;
+    el("path", { d: `M ${x0} 168 L ${x0} 150 Q ${x0 + fw * 0.55} 146 ${x0 + fw} 160
+                     L ${x0 + fw} 168 Z`, fill: p.color, opacity: 0.45 }, g);
+    el("text", { x: x0 + fw / 2, y: 184, "text-anchor": "middle", "font-size": 11.5,
+                 fill: "#33302b" }, g, `足 ${fmt(foot)}cm`);
+  });
+  const rows = people.map(p =>
+    `<tr><td>${p.name}</td><td class="num">${fmt(p.h)}cm</td>` +
+    `<td class="num">${fmt(p.h * 0.108)}cm</td><td class="num">${fmt(p.h * 0.152)}cm</td></tr>`).join("");
+  $("limbMemo").innerHTML =
+    `<table><tr><th>人物</th><th class="num">身長</th><th class="num">手</th><th class="num">足</th></tr>${rows}</table>`;
+}
+
+/* ---------- メモ ---------- */
+function renderMemo(){
+  const h = state.girlH, heads = state.girlHeads, head = h / heads;
+  const sitting = state.posture === "sit";
+  let html = `<p class="big">彼女 <b>${fmt(h)}cm</b>・${fmt(heads)}頭身（頭径 ${fmt(head)}cm）</p><table>`;
+  state.seed.males.forEach((m, i) => {
+    const diff = h - state.maleH[i];
+    html += `<tr><td>${m.name} ${fmt(state.maleH[i])}cmとの差</td>` +
+            `<td class="num">${fmt(diff)}cm（頭${fmt(diff / head)}個分）</td></tr>`;
+    // 相手の頭頂が彼女のどこに来るか
+    const spots = [[h*0.47,"股"],[h*0.55,"へそ"],[h*0.62,"みぞおち"],[h*0.72,"胸"],[h*0.82,"肩"],[h*0.88,"顎"]];
+    let spot = "頭頂より上";
+    for (const [y, name] of spots) if (state.maleH[i] <= y) { spot = name + "あたり"; break; }
+    html += `<tr><td>　${m.name}の頭頂は彼女の</td><td class="num">${spot}</td></tr>`;
+  });
+  for (const obj of OBJECTS){
+    if (!state.objects.has(obj.id)) continue;
+    const oh = obj.id === "train" ? state.trainDoorH : obj.h;
+    const gap = oh - h;
+    let text;
+    if (obj.id === "strap") text = gap >= 0 ? `頭上${fmt(gap)}cm` : `顔〜胸の高さ（頭頂より${fmt(-gap)}cm下）`;
+    else if (obj.id === "desk") text = `天板は彼女の膝上${fmt(h*0.30)}cm付近・差${fmt(h-oh)}cm`;
+    else text = gap >= 0 ? `頭上あと${fmt(gap)}cm` : `${fmt(-gap)}cmかがむ必要`;
+    html += `<tr><td>${obj.label} ${fmt(oh)}cm</td><td class="num">${text}</td></tr>`;
+  }
+  if (sitting){
+    const seat = 45, sittingH = h * 0.52, top = seat + sittingH;
+    const knee = h * 0.25, desk = 70;
+    html += `<tr><td>座高（座面から頭頂）</td><td class="num">${fmt(sittingH)}cm</td></tr>`;
+    html += `<tr><td>座った頭頂（床から）</td><td class="num">${fmt(top)}cm</td></tr>`;
+    html += `<tr><td>膝の高さ目安</td><td class="num">${fmt(knee)}cm（机天板70cmまで${fmt(desk-knee)}cm）</td></tr>`;
+    state.seed.males.forEach((m, i) => {
+      const mTop = seat + state.maleH[i] * 0.52;
+      html += `<tr><td>座位で${m.name}との頭頂差</td><td class="num">${fmt(top - mTop)}cm</td></tr>`;
+    });
+  }
+  html += "</table>";
+  $("memo").innerHTML = html;
+}
+
+/* ---------- 本体描画 ---------- */
+function render(){
+  const svg = $("scene");
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  // 目盛り（50cmごと）
+  for (let cm = 0; cm <= 250; cm += 50){
+    el("line", { x1: 44, y1: Y(cm), x2: W - 20, y2: Y(cm),
+                 stroke: "#eee5d5", "stroke-width": 1 }, svg);
+    el("text", { x: 40, y: Y(cm) + 4, "text-anchor": "end",
+                 "font-size": 11, fill: "#a89c88" }, svg, String(cm));
+  }
+  el("line", { x1: 44, y1: GROUND, x2: W - 20, y2: GROUND,
+               stroke: "#b7ab97", "stroke-width": 2 }, svg);
+
+  const selected = OBJECTS.filter(o => state.objects.has(o.id));
+  const sitting = state.posture === "sit";
+  // オブジェクトは人物の後ろ・左右に配置
+  const objX = [120, 800, 215, 705, 310, 610, 405, 515, 460];
+  selected.forEach((obj, i) => drawObject(svg, obj, objX[i % objX.length]));
+
+  const xs = sitting ? [300, 500, 700] : [330, 510, 690];
+  drawPerson(svg, xs[0], state.maleH[0],
+    { female:false, heads:7.5, color:"#7d94a8", label:state.seed.males[0].name, sitting });
+  drawPerson(svg, xs[1], state.girlH,
+    { female:true, heads:state.girlHeads, color:"#c65d7b", label:"彼女", sitting });
+  drawPerson(svg, xs[2], state.maleH[1],
+    { female:false, heads:7.8, color:"#8fae94", label:state.seed.males[1].name, sitting });
+
+  if (sitting){
+    // 机70cmを彼女の前に
+    drawObject(svg, OBJECTS.find(o => o.id === "desk"), xs[1] + 118);
+  }
+  svg.setAttribute("aria-label",
+    `彼女${fmt(state.girlH)}cm、${state.seed.males[0].name}${fmt(state.maleH[0])}cm、` +
+    `${state.seed.males[1].name}${fmt(state.maleH[1])}cmの${sitting ? "座位" : "立位"}比較図`);
+  $("sceneNote").textContent = state.seed.note +
+    (sitting ? " 座位は座面45cm・座高≒身長の52%で計算。" : "");
+  renderMemo();
+  drawLimbs();
+  syncOutputs();
+}
+
+function syncOutputs(){
+  $("girlHOut").textContent = fmt(state.girlH) + "cm";
+  $("girlHeadsOut").textContent = fmt(state.girlHeads) + "頭身";
+  $("male1HOut").textContent = fmt(state.maleH[0]) + "cm";
+  $("male2HOut").textContent = fmt(state.maleH[1]) + "cm";
+  $("trainDoorHOut").textContent = fmt(state.trainDoorH) + "cm";
+}
+
+/* ---------- UI構築 ---------- */
+function buildTabs(container, items, current, onPick){
+  const box = $(container);
+  box.textContent = "";
+  items.forEach(item => {
+    const b = document.createElement("button");
+    b.textContent = item.label;
+    if (item.id === current) b.className = "active";
+    b.addEventListener("click", () => onPick(item));
+    box.appendChild(b);
+  });
+}
+function applySeed(seed){
+  state.seed = seed;
+  state.girlH = seed.girl.value;
+  state.girlHeads = seed.girl.heads;
+  state.maleH = seed.males.map(m => m.h);
+  const gh = $("girlH");
+  gh.min = seed.girl.min; gh.max = seed.girl.max; gh.step = 0.5; gh.value = state.girlH;
+  $("girlHeads").value = state.girlHeads;
+  $("male1Name").textContent = seed.males[0].name + "の身長";
+  $("male2Name").textContent = seed.males[1].name + "の身長";
+  $("male1H").value = state.maleH[0];
+  $("male2H").value = state.maleH[1];
+  buildTabs("seedTabs", SEEDS, seed.id, applySeedAndRender);
+  render();
+}
+function applySeedAndRender(seed){ applySeed(seed); }
+
+function buildPostureTabs(){
+  buildTabs("postureTabs",
+    [{id:"stand",label:"立ったとき"},{id:"sit",label:"椅子に座ったとき"}],
+    state.posture,
+    item => { state.posture = item.id; buildPostureTabs(); render(); });
+}
+buildPostureTabs();
+
+const checks = $("objectChecks");
+OBJECTS.forEach(obj => {
+  const label = document.createElement("label");
+  const cb = document.createElement("input");
+  cb.type = "checkbox"; cb.checked = state.objects.has(obj.id);
+  cb.addEventListener("change", () => {
+    if (cb.checked) state.objects.add(obj.id); else state.objects.delete(obj.id);
+    render();
+  });
+  label.appendChild(cb);
+  label.appendChild(document.createTextNode(
+    `${obj.label} ${obj.id === "train" ? "180〜185" : obj.h}cm`));
+  checks.appendChild(label);
+});
+
+$("girlH").addEventListener("input", e => { state.girlH = +e.target.value; render(); });
+$("girlHeads").addEventListener("input", e => { state.girlHeads = +e.target.value; render(); });
+$("male1H").addEventListener("input", e => { state.maleH[0] = +e.target.value; render(); });
+$("male2H").addEventListener("input", e => { state.maleH[1] = +e.target.value; render(); });
+$("trainDoorH").addEventListener("input", e => { state.trainDoorH = +e.target.value; render(); });
+
+applySeed(SEEDS[0]);
+</script>
+</body>
+</html>
