@@ -417,6 +417,9 @@
         gap: 8px;
         margin: 0 0 12px;
       }
+      .pose-presets { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 2px; }
+      .drag-handle { cursor:grab; touch-action:none; }
+      .drag-handle:active { cursor:grabbing; }
       .seated-controls {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -621,6 +624,13 @@
             <button type="button" class="chip" data-seat="42" data-desk="70" aria-pressed="false">学校5号 座面42・天板70</button>
             <button type="button" class="chip" data-seat="46" data-desk="76" aria-pressed="false">学校6号 座面46・天板76</button>
           </div>
+          <div class="pose-presets" id="pose-presets" aria-label="座り方">
+            <button type="button" class="chip" data-pose="auto" aria-pressed="true">ふつうに座る</button>
+            <button type="button" class="chip" data-pose="extend" aria-pressed="false">脚を伸ばす</button>
+            <button type="button" class="chip" data-pose="tuck" aria-pressed="false">足を引く</button>
+            <button type="button" class="chip" data-pose="dangle" aria-pressed="false">足をぶらぶら</button>
+          </div>
+          <p class="note">彼女の膝・足首の丸い印はドラッグで動かせます（タッチ可）。</p>
           <div class="seated-controls">
             <div>
               <div class="control-label-row">
@@ -795,7 +805,10 @@
         footCm: 190 * 0.142,
         seatCm: 45,
         deskCm: 70,
-        trainDoorCm: 183
+        trainDoorCm: 183,
+        pose: "auto",
+        poseKnee: null,
+        poseAnkle: null
       };
 
       /* Main chart geometry: people and object heights share one scale.
@@ -864,23 +877,34 @@
       /* Arms: sleeve segment + forearm, drawn as round-capped strokes. */
       function arms(parent, cx, h, sleeve, skin, headLen, handCm, shoulderHalf) {
         var shoulderH = h - headLen - 3;
-        var sx = shoulderHalf * 0.98;
-        var wx = sx + h * 0.03;
-        var ey = h * 0.60, wy = h * 0.465;
+        /* root sits low and inside the torso outline so the round cap
+           never pokes up above the shoulder line */
+        var sx = shoulderHalf * 0.80;
+        var rootY = shoulderH - h * 0.035;
+        var ex = shoulderHalf + h * 0.012;   /* elbow just outside torso */
+        var ey = h * 0.605;
+        var wx = shoulderHalf + h * 0.004;   /* wrist close to the body */
+        var wy = h * 0.47;
         [-1, 1].forEach(function (side) {
-          var mx = sx + (wx - sx) * 0.55;
-          var my = (shoulderH - 2) + (ey - (shoulderH - 2)) * 0.55;
-          svgLine(parent,
-            cx + side * sx * S, y(shoulderH - 2),
-            cx + side * wx * S, y(wy),
-            { stroke: skin, "stroke-width": h * 0.036 * S, "stroke-linecap": "round" });
-          svgLine(parent,
-            cx + side * sx * S, y(shoulderH - 2),
-            cx + side * mx * S, y(my),
-            { stroke: sleeve, "stroke-width": h * 0.047 * S, "stroke-linecap": "round" });
+          function P(dx, dy) { return (cx + side * dx * S).toFixed(1) + "," + y(dy).toFixed(1); }
+          /* forearm + upper arm as one softly bent stroke */
+          svgEl(parent, "path", {
+            d: "M" + P(sx, rootY) + " Q" + P(ex, (rootY + ey) / 2) + " " + P(ex, ey) +
+               " Q" + P(ex, (ey + wy) / 2) + " " + P(wx, wy),
+            fill: "none", stroke: skin,
+            "stroke-width": h * 0.032 * S, "stroke-linecap": "round"
+          });
+          /* short sleeve over the upper arm only */
+          var mx = sx + (ex - sx) * 0.62;
+          var my = rootY + (ey - rootY) * 0.42;
+          svgEl(parent, "path", {
+            d: "M" + P(sx, rootY) + " Q" + P(ex, (rootY + ey) / 2) + " " + P(mx, my),
+            fill: "none", stroke: sleeve,
+            "stroke-width": h * 0.042 * S, "stroke-linecap": "round"
+          });
           svgEl(parent, "circle", {
             cx: cx + side * wx * S, cy: y(wy - h * 0.012),
-            r: Math.max(5, handCm * 0.20 * S), fill: skin
+            r: Math.max(5, handCm * 0.19 * S), fill: skin
           });
         });
       }
@@ -908,8 +932,8 @@
         var head = herHeadCm(h), chin = h - head;
         var shoulderH = chin - 3;
         var widthFactor = Math.pow(9 / state.headRatio, 0.18);
-        var shoulderHalf = h * 0.102 * widthFactor;
-        var waistH = h * 0.62, waistHalf = h * 0.076 * widthFactor;
+        var shoulderHalf = h * 0.082 * widthFactor;
+        var waistH = h * 0.62, waistHalf = h * 0.066 * widthFactor;
         var hemH = h * 0.435, hemHalf = h * 0.135 * Math.pow(widthFactor, 0.6);
         var legDx = h * 0.045;
 
@@ -929,9 +953,10 @@
         arms(parent, cx, h, top, skin, head, state.handCm, shoulderHalf);
 
         svgEl(parent, "path", {
-          d: "M" + pt(cx, -shoulderHalf, shoulderH) +
-             " Q" + pt(cx, 0, shoulderH + 2.5) + " " + pt(cx, shoulderHalf, shoulderH) +
-             " L" + pt(cx, waistHalf, waistH) +
+          d: "M" + pt(cx, -shoulderHalf, shoulderH - h * 0.022) +
+             " Q" + pt(cx, -shoulderHalf * 0.55, shoulderH + 1.5) + " " + pt(cx, 0, shoulderH + 1.5) +
+             " Q" + pt(cx, shoulderHalf * 0.55, shoulderH + 1.5) + " " + pt(cx, shoulderHalf, shoulderH - h * 0.022) +
+             " Q" + pt(cx, waistHalf * 1.12, (shoulderH + waistH) / 2) + " " + pt(cx, waistHalf, waistH) +
              " L" + pt(cx, -waistHalf, waistH) + " Z",
           fill: top
         });
@@ -979,8 +1004,8 @@
       function boy(parent, cx, h, p) {
         var head = boyHeadCm(h), chin = h - head;
         var shoulderH = chin - 3;
-        var shoulderHalf = h * 0.108, waistHalf = h * 0.088;
-        var hipH = h * 0.545, hipHalf = h * 0.092;
+        var shoulderHalf = h * 0.096, waistHalf = h * 0.082;
+        var hipH = h * 0.545, hipHalf = h * 0.086;
         var legDx = h * 0.047;
 
         svgEl(parent, "path", {
@@ -1004,8 +1029,8 @@
         arms(parent, cx, h, p.shirt, p.skin, head, standardHandCm(h), shoulderHalf);
 
         svgEl(parent, "path", {
-          d: "M" + pt(cx, -shoulderHalf, shoulderH) +
-             " Q" + pt(cx, 0, shoulderH + 2.5) + " " + pt(cx, shoulderHalf, shoulderH) +
+          d: "M" + pt(cx, -shoulderHalf, shoulderH - h * 0.02) +
+             " Q" + pt(cx, 0, shoulderH + 1.5) + " " + pt(cx, shoulderHalf, shoulderH - h * 0.02) +
              " L" + pt(cx, waistHalf, h * 0.60) +
              " L" + pt(cx, hipHalf, hipH) +
              " L" + pt(cx, -hipHalf, hipH) +
@@ -1397,6 +1422,50 @@
       var SEATED_SCALE = 1.86;
       var SEATED_GROUND = 372;
 
+      /* Pose presets / dragged joints. Joints are cm from the hip,
+         y = height above floor. Segment lengths stay fixed. */
+      function seatedPose(h, hipY, thighLen, shinLen, autoKneeX, autoKneeY, autoAnkleX, autoAnkleY) {
+        if (state.pose === "custom" && state.poseKnee && state.poseAnkle) {
+          return { knee: state.poseKnee, ankle: state.poseAnkle };
+        }
+        if (state.pose === "extend") {
+          var ka = -0.42; /* thigh angled down-forward */
+          var knee = { x: Math.cos(ka) * thighLen, y: hipY + Math.sin(ka) * thighLen };
+          var sa = -0.18;
+          var ankle = { x: knee.x + Math.cos(sa) * shinLen, y: Math.max(8, knee.y + Math.sin(sa) * shinLen) };
+          return { knee: knee, ankle: ankle };
+        }
+        if (state.pose === "tuck") {
+          var knee2 = { x: autoKneeX, y: autoKneeY + h * 0.02 };
+          var ankle2 = { x: knee2.x - shinLen * 0.62, y: 8 };
+          return { knee: knee2, ankle: ankle2 };
+        }
+        if (state.pose === "dangle") {
+          var knee3 = { x: autoKneeX, y: autoKneeY };
+          var ankle3 = { x: knee3.x + shinLen * 0.22, y: Math.max(14, knee3.y - shinLen * 0.96) };
+          return { knee: knee3, ankle: ankle3 };
+        }
+        return { knee: { x: autoKneeX, y: autoKneeY }, ankle: { x: autoAnkleX, y: autoAnkleY } };
+      }
+      /* two-bone IK: place knee for a dragged ankle, knee-up solution */
+      function solveKnee(hip, ankle, thighLen, shinLen) {
+        var dx = ankle.x - hip.x, dy = ankle.y - hip.y;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        var maxD = thighLen + shinLen - 0.5, minD = Math.abs(thighLen - shinLen) + 0.5;
+        if (d > maxD || d < minD) {
+          var cl = Math.max(minD, Math.min(maxD, d)) / (d || 1);
+          ankle = { x: hip.x + dx * cl, y: hip.y + dy * cl };
+          dx = ankle.x - hip.x; dy = ankle.y - hip.y; d = Math.sqrt(dx * dx + dy * dy);
+        }
+        var a = (thighLen * thighLen - shinLen * shinLen + d * d) / (2 * d);
+        var hh = Math.sqrt(Math.max(0, thighLen * thighLen - a * a));
+        var ux = dx / d, uy = dy / d;
+        /* perpendicular chosen so knee points forward/up */
+        var knee = { x: hip.x + a * ux - hh * uy, y: hip.y + a * uy + hh * ux };
+        if (knee.x < hip.x) knee = { x: hip.x + a * ux + hh * uy, y: hip.y + a * uy - hh * ux };
+        return { knee: knee, ankle: ankle };
+      }
+
       function drawSeatedPerson(parent, hipX, person, isHer) {
         var h = person.cm;
         var headLen = isHer ? herHeadCm(h) : boyHeadCm(h);
@@ -1443,12 +1512,21 @@
           (state.seatCm - 3) * SEATED_SCALE, { fill: "var(--shelf-dark)" });
 
         var hipY = state.seatCm + 7;
-        var kneeCenterY = metrics.kneeUnder + metrics.thighThickness / 2;
         var thighLen = h * 0.30;
+        var shinLen = h * 0.27;
+        var kneeCenterY = metrics.kneeUnder + metrics.thighThickness / 2;
         var dy = kneeCenterY - hipY;
         var kneeX = Math.sqrt(Math.max(100, thighLen * thighLen - dy * dy));
         var ankleY = 8 + metrics.footFloat;
         var ankleX = kneeX - (metrics.footFloat > 0 ? 2 : 0);
+        /* her pose: presets or dragged joints (cm from hip, y = height) */
+        if (isHer) {
+          var pose = seatedPose(h, hipY, thighLen, shinLen, kneeX, kneeCenterY, ankleX, ankleY);
+          kneeX = pose.knee.x; kneeCenterY = pose.knee.y;
+          ankleX = pose.ankle.x; ankleY = pose.ankle.y;
+          metrics.poseKneeTop = kneeCenterY + metrics.thighThickness / 2;
+          metrics.poseSoleY = Math.max(0, ankleY - 8);
+        }
 
         /* far leg, then near leg */
         [-4, 0].forEach(function (offset, index) {
@@ -1481,7 +1559,7 @@
         /* shoe in side view; its length follows the foot-length slider */
         var heelX = ankleX - footCm * 0.28;
         var toeX = ankleX + footCm * 0.72;
-        var soleY = metrics.footFloat;
+        var soleY = isHer ? Math.max(0, ankleY - 8) : metrics.footFloat;
         svgEl(parent, "path", {
           d: "M" + P(heelX, soleY) +
              " L" + P(heelX, soleY + 6) +
@@ -1505,7 +1583,7 @@
           svgEl(parent, "path", {
             d: "M" + P(-9, waistY + 3) +
                " L" + P(8, waistY + 3) +
-               " L" + P(kneeX - 2, kneeCenterY + 3) +
+               " L" + P(kneeX + (ankleX - kneeX) * 0.18 - 2, kneeCenterY + (ankleY - kneeCenterY) * 0.18 + 3) +
                " Q" + P(kneeX - 8, kneeCenterY - 5) + " " + P(8, state.seatCm + 1) +
                " L" + P(-11, state.seatCm + 1) + " Z",
             fill: "#b0512a", opacity: 0.96
@@ -1584,22 +1662,39 @@
           stroke: "var(--shelf-dark)", "stroke-width": 1.6,
           "stroke-dasharray": "4 4", opacity: 0.75
         });
-        svgLine(parent, X(kneeX), Y(metrics.kneeTop), X(64), Y(metrics.kneeTop),
+        var kneeMarkY = isHer ? metrics.poseKneeTop : metrics.kneeTop;
+        svgLine(parent, X(kneeX), Y(kneeMarkY), X(64), Y(kneeMarkY),
           { "class": "measure-line" });
         svgEl(parent, "circle", {
-          cx: X(kneeX), cy: Y(metrics.kneeTop), r: 4, fill: "var(--accent)"
+          cx: X(kneeX), cy: Y(kneeMarkY), r: 4, fill: "var(--accent)"
         });
+        if (isHer) {
+          [["knee", kneeX, kneeCenterY], ["ankle", ankleX, ankleY]].forEach(function (j) {
+            svgEl(parent, "circle", {
+              "class": "drag-handle", "data-joint": j[0],
+              cx: X(j[1]), cy: Y(j[2]), r: 13,
+              fill: "rgba(176,81,42,0.18)", stroke: "var(--accent)", "stroke-width": 2
+            });
+            svgEl(parent, "circle", {
+              "class": "drag-handle", "data-joint": j[0],
+              cx: X(j[1]), cy: Y(j[2]), r: 4.5, fill: "var(--accent)"
+            });
+          });
+        }
         svgEl(parent, "text", {
           "class": "detail-label", x: X(63), y: Y(state.deskCm) - 7
         }, "天板" + state.deskCm);
         svgEl(parent, "text", {
           "class": "measure-label", x: X(63), y: Y(metrics.kneeTop) + 15
-        }, "膝" + fmt1(metrics.kneeTop));
+        }, "膝" + fmt1(kneeMarkY));
 
         return metrics;
       }
 
       function renderSeated(seed) {
+        document.querySelectorAll("#pose-presets .chip").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", String(btn.getAttribute("data-pose") === state.pose));
+        });
         var chart = document.getElementById("seated-chart");
         while (chart.firstChild) chart.removeChild(chart.firstChild);
         var partner = seed.others[state.partnerIndex];
@@ -1953,6 +2048,11 @@
           q.set("partner", state.partnerIndex); q.set("seat", state.seatCm);
           q.set("desk", state.deskCm); q.set("train", state.trainDoorCm);
           q.set("hand", fmt1(state.handCm)); q.set("foot", fmt1(state.footCm));
+          q.set("pose", state.pose);
+          if (state.pose === "custom" && state.poseKnee && state.poseAnkle) {
+            q.set("knee", fmt1(state.poseKnee.x) + "," + fmt1(state.poseKnee.y));
+            q.set("ankle", fmt1(state.poseAnkle.x) + "," + fmt1(state.poseAnkle.y));
+          }
           history.replaceState(null, "", location.pathname + "?" + q.toString());
         } catch (e) {}
       }
@@ -2072,6 +2172,76 @@
           renderAll();
         });
       });
+      document.querySelectorAll("#pose-presets .chip").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.pose = btn.getAttribute("data-pose");
+          state.poseKnee = null; state.poseAnkle = null;
+          renderAll();
+        });
+      });
+
+      /* Drag her knee / ankle in the seated chart (pointer events, touch OK).
+         Her hip is at chart x=180; joints stored in cm from the hip. */
+      (function () {
+        var chart = document.getElementById("seated-chart");
+        var dragging = null;
+        function toCm(ev) {
+          var r = chart.getBoundingClientRect();
+          var vx = (ev.clientX - r.left) / r.width * 760;
+          var vy = (ev.clientY - r.top) / r.height * 430;
+          return { x: (vx - 180) / SEATED_SCALE, y: (SEATED_GROUND - vy) / SEATED_SCALE };
+        }
+        function applyDrag(ev) {
+          var seed = SEEDS[state.seedKey];
+          var h = seed.herValue;
+          var hip = { x: 0, y: state.seatCm + 7 };
+          var thighLen = h * 0.30, shinLen = h * 0.27;
+          var target = toCm(ev);
+          target.y = Math.max(4, target.y);
+          /* seed custom joints from the current pose on first move */
+          if (state.pose !== "custom" || !state.poseKnee) {
+            var m = bodyMetrics(h, herHeadCm(h), true);
+            var dy0 = (m.kneeUnder + m.thighThickness / 2) - hip.y;
+            var kx0 = Math.sqrt(Math.max(100, thighLen * thighLen - dy0 * dy0));
+            var cur = seatedPose(h, hip.y, thighLen, shinLen, kx0,
+              m.kneeUnder + m.thighThickness / 2, kx0, 8 + m.footFloat);
+            state.poseKnee = { x: cur.knee.x, y: cur.knee.y };
+            state.poseAnkle = { x: cur.ankle.x, y: cur.ankle.y };
+            state.pose = "custom";
+          }
+          if (dragging === "ankle") {
+            var solved = solveKnee(hip, target, thighLen, shinLen);
+            state.poseKnee = solved.knee;
+            state.poseAnkle = { x: solved.ankle.x, y: Math.max(4, solved.ankle.y) };
+          } else {
+            /* knee: clamp to thigh length, ankle follows at shin length */
+            var dx = target.x - hip.x, dy = target.y - hip.y;
+            var d = Math.sqrt(dx * dx + dy * dy) || 1;
+            var knee = { x: hip.x + dx / d * thighLen, y: hip.y + dy / d * thighLen };
+            var adx = state.poseAnkle.x - knee.x, ady = state.poseAnkle.y - knee.y;
+            var ad = Math.sqrt(adx * adx + ady * ady) || 1;
+            state.poseKnee = knee;
+            state.poseAnkle = { x: knee.x + adx / ad * shinLen,
+                                y: Math.max(4, knee.y + ady / ad * shinLen) };
+          }
+          renderAll();
+        }
+        chart.addEventListener("pointerdown", function (ev) {
+          var joint = ev.target.getAttribute && ev.target.getAttribute("data-joint");
+          if (!joint) return;
+          dragging = joint;
+          chart.setPointerCapture(ev.pointerId);
+          ev.preventDefault();
+          applyDrag(ev);
+        });
+        chart.addEventListener("pointermove", function (ev) {
+          if (dragging) applyDrag(ev);
+        });
+        ["pointerup", "pointercancel"].forEach(function (type) {
+          chart.addEventListener(type, function () { dragging = null; });
+        });
+      })();
+
       document.getElementById("tab-seed1").addEventListener("click", function () {
   
         selectSeed("seed1");
@@ -2193,6 +2363,15 @@
         if (her !== null) setHerHeight(her);
         var hand = num("hand",8,42); if (hand !== null) state.handCm = hand;
         var foot = num("foot",12,58); if (foot !== null) state.footCm = foot;
+        var poseParam = q.get("pose");
+        if (["auto","extend","tuck","dangle","custom"].indexOf(poseParam) !== -1) state.pose = poseParam;
+        function joint(key) {
+          var parts = (q.get(key) || "").split(",");
+          var x = Number(parts[0]), yv = Number(parts[1]);
+          return parts.length === 2 && isFinite(x) && isFinite(yv) ? { x: x, y: yv } : null;
+        }
+        state.poseKnee = joint("knee"); state.poseAnkle = joint("ankle");
+        if (state.pose === "custom" && !(state.poseKnee && state.poseAnkle)) state.pose = "auto";
         document.getElementById("her-name").value = HN();
         document.getElementById("other1-name").value = seed.others[0].name;
         document.getElementById("other2-name").value = seed.others[1].name;
