@@ -465,6 +465,13 @@
       .dimension-memo summary { cursor: pointer; font-weight: 600; color: var(--ink); }
       .dimension-memo ul { margin: 8px 0 0; padding-left: 20px; }
       .dimension-memo a { color: var(--accent); }
+      .tool-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:0 auto 16px; }
+      .name-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:10px; }
+      .name-grid label { font-size:12px; color:var(--muted); font-weight:600; display:grid; gap:4px; }
+      .name-grid input, .num-input { font:inherit; color:var(--ink); background:transparent; border:1.5px solid var(--line); border-radius:8px; padding:7px 9px; min-width:0; }
+      .num-input { width:84px; text-align:right; font-variant-numeric:tabular-nums; }
+      .her-readout .sub { color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+      @media (max-width:560px){ .name-grid{grid-template-columns:1fr;} }
 
       @media (max-width: 900px) {
         .layout, .detail-grid { grid-template-columns: minmax(0, 1fr); }
@@ -483,12 +490,18 @@
     <main>
       <header class="page-head">
         <h1>身長比較ツール</h1>
-        <p>彼女の身長・頭身を動かして、相手や日常の物との寸法差を見るための道具。数値はすべてcm。</p>
+        <p>身長・頭身を動かして、相手や日常の物との寸法差を見る汎用ツール。数値はすべてcm。名前は編集できます。</p>
       </header>
-      <div class="tabs" role="tablist" aria-label="創作の種">
-        <button type="button" role="tab" id="tab-seed1" aria-selected="true">お兄さんの夏</button>
+      <div class="tabs" role="tablist" aria-label="プリセット">
+        <button type="button" role="tab" id="tab-free" aria-selected="true">自由設定</button>
+        <button type="button" role="tab" id="tab-seed1" aria-selected="false">お兄さんの夏</button>
         <button type="button" role="tab" id="tab-seed2" aria-selected="false">220cm中学生</button>
-        <button type="button" role="tab" id="tab-free" aria-selected="false">自由設定</button>
+      </div>
+      <div class="tool-actions">
+        <button type="button" class="chip" id="play-growth">▶ 成長アニメーション</button>
+        <button type="button" class="chip" id="copy-link">リンクをコピー</button>
+        <button type="button" class="chip" id="download-png">図をPNGで保存</button>
+        <span class="small-note" id="action-note" aria-live="polite"></span>
       </div>
 
       <div class="layout">
@@ -497,7 +510,7 @@
                aria-label="身長の寸法図"></svg>
           <div class="object-bar" aria-label="比較オブジェクト">
             <span class="object-title">比較物</span>
-            <span class="object-limit">最大3つ</span>
+            <span class="object-limit">最大4つ</span>
             <button type="button" class="chip" data-object="door" aria-pressed="true">ドア200cm</button>
             <button type="button" class="chip" data-object="vending" aria-pressed="true">自販機183cm</button>
             <button type="button" class="chip" data-object="bookshelf" aria-pressed="false">本棚180cm</button>
@@ -507,28 +520,39 @@
             <button type="button" class="chip" data-object="train" aria-pressed="false">電車のドア183cm</button>
             <button type="button" class="chip" data-object="desk" aria-pressed="false">学校の机70cm</button>
             <button type="button" class="chip" data-object="ceiling" aria-pressed="false">天井240cm</button>
+            <button type="button" class="chip" data-object="fridge" aria-pressed="false">冷蔵庫170cm</button>
+            <button type="button" class="chip" data-object="washer" aria-pressed="false">洗濯機105cm</button>
+            <button type="button" class="chip" data-object="car" aria-pressed="false">自動車155cm</button>
+            <button type="button" class="chip" data-object="hoop" aria-pressed="false">バスケのゴール305cm</button>
           </div>
         </section>
 
         <section class="card controls" aria-label="寸法の調整">
           <section>
             <div class="her-readout">
-              <span class="who">彼女</span>
+              <span class="who" id="her-name-label">彼女</span>
               <span class="value" id="her-value">190</span>
               <span class="unit">cm</span>
+              <span class="sub" id="her-sub"></span>
             </div>
             <div class="slider-row">
-              <span class="bound" id="slider-min">175cm</span>
-              <input type="range" id="slider" min="175" max="190" step="1" value="190"
+              <span class="bound" id="slider-min">100cm</span>
+              <input type="range" id="slider" min="100" max="300" step="1" value="190"
                      aria-label="彼女の身長（cm）" />
-              <span class="bound" id="slider-max">190cm</span>
+              <span class="bound" id="slider-max">300cm</span>
+              <input type="number" class="num-input" id="her-number" min="100" max="300" step="1" value="190" aria-label="身長を数値で入力（cm）" />
             </div>
             <div class="presets" id="presets"></div>
+            <div class="name-grid">
+              <label>主役の名前<input type="text" id="her-name" value="彼女" maxlength="12" /></label>
+              <label>相手Aの名前<input type="text" id="other1-name" value="相手A" maxlength="12" /></label>
+              <label>相手Bの名前<input type="text" id="other2-name" value="相手B" maxlength="12" /></label>
+            </div>
           </section>
 
           <section>
             <div class="control-label-row">
-              <label for="head-ratio">彼女の頭身</label>
+              <label for="head-ratio" id="head-ratio-label">彼女の頭身</label>
               <span class="control-value" id="head-ratio-value">9.0頭身</span>
             </div>
             <div class="slider-row">
@@ -543,22 +567,22 @@
           <section>
             <h2>相手と電車のドア</h2>
             <div class="control-label-row">
-              <label for="other1-height" id="other1-label">同級生の身長</label>
+              <label for="other1-height" id="other1-label">相手Aの身長</label>
               <span class="control-value" id="other1-value">135cm</span>
             </div>
             <div class="slider-row">
-              <span class="bound">110</span>
-              <input type="range" id="other1-height" min="110" max="210" step="1" value="135" aria-label="相手1の身長（cm）" />
-              <span class="bound">210</span>
+              <span class="bound">80</span>
+              <input type="range" id="other1-height" min="80" max="300" step="1" value="140" aria-label="相手Aの身長（cm）" />
+              <span class="bound">300</span>
             </div>
             <div class="control-label-row">
-              <label for="other2-height" id="other2-label">お兄さんの身長</label>
+              <label for="other2-height" id="other2-label">相手Bの身長</label>
               <span class="control-value" id="other2-value">165cm</span>
             </div>
             <div class="slider-row">
-              <span class="bound">110</span>
-              <input type="range" id="other2-height" min="110" max="220" step="1" value="165" aria-label="相手2の身長（cm）" />
-              <span class="bound">220</span>
+              <span class="bound">80</span>
+              <input type="range" id="other2-height" min="80" max="300" step="1" value="170" aria-label="相手Bの身長（cm）" />
+              <span class="bound">300</span>
             </div>
             <div class="control-label-row">
               <label for="train-door-height">電車のドア高さ</label>
@@ -604,10 +628,10 @@
                 <span class="control-value" id="seat-height-value">38cm</span>
               </div>
               <div class="slider-row">
-                <span class="bound">30</span>
-                <input type="range" id="seat-height" min="30" max="50" step="1" value="38"
+                <span class="bound">25</span>
+                <input type="range" id="seat-height" min="25" max="75" step="1" value="38"
                        aria-label="椅子の座面高（cm）" />
-                <span class="bound">50</span>
+                <span class="bound">75</span>
               </div>
             </div>
             <div>
@@ -616,10 +640,10 @@
                 <span class="control-value" id="desk-height-value">64cm</span>
               </div>
               <div class="slider-row">
-                <span class="bound">54</span>
-                <input type="range" id="desk-height" min="54" max="84" step="1" value="64"
+                <span class="bound">45</span>
+                <input type="range" id="desk-height" min="45" max="130" step="1" value="64"
                        aria-label="机の天板高（cm）" />
-                <span class="bound">84</span>
+                <span class="bound">130</span>
               </div>
             </div>
           </div>
@@ -634,33 +658,33 @@
           <div class="extremity-controls">
             <div>
               <div class="control-label-row">
-                <label for="hand-length">彼女の手長</label>
+                <label for="hand-length" id="hand-length-label">彼女の手長</label>
                 <span class="control-value" id="hand-length-value">20.3cm</span>
               </div>
               <div class="slider-row">
-                <span class="bound">14</span>
-                <input type="range" id="hand-length" min="14" max="26" step="0.1" value="20.3"
+                <span class="bound">8</span>
+                <input type="range" id="hand-length" min="8" max="42" step="0.1" value="20.3"
                        aria-label="彼女の手長（cm）" />
-                <span class="bound">26</span>
+                <span class="bound">42</span>
               </div>
             </div>
             <div>
               <div class="control-label-row">
-                <label for="foot-length">彼女の足長</label>
+                <label for="foot-length" id="foot-length-label">彼女の足長</label>
                 <span class="control-value" id="foot-length-value">27.0cm</span>
               </div>
               <div class="slider-row">
-                <span class="bound">20</span>
-                <input type="range" id="foot-length" min="20" max="36" step="0.1" value="27"
+                <span class="bound">12</span>
+                <input type="range" id="foot-length" min="12" max="58" step="0.1" value="27"
                        aria-label="彼女の足長（cm）" />
-                <span class="bound">36</span>
+                <span class="bound">58</span>
               </div>
             </div>
           </div>
           <svg class="detail" id="extremity-chart" viewBox="0 0 360 238" role="img"
                aria-label="手足の大きさの比較図"></svg>
           <div id="extremity-metrics"></div>
-          <p class="small-note">相手の手足は身長比からの目安です。彼女の手長・足長は、身長を動かすと比例して伸びます。</p>
+          <p class="small-note">相手の手足は身長比からの目安です。主役の手長・足長は、身長を動かすと比例して伸びます。</p>
         </section>
       </div>
 
@@ -675,6 +699,8 @@
           <li>座高・膝裏高の身長比：<a href="https://chik-tak.com/measure-the-length-below-your-knees/" target="_blank" rel="noreferrer">産総研データをもとにした目安</a></li>
           <li>電車のドアは180〜185cmの範囲で調整できます。学校の机は天板70cmとして置いています。</li>
           <li>本棚180cm、暖簾は上端185cm・下端155cm、身長計は測定上限200cmとして置いています。</li>
+          <li>冷蔵庫170cm・洗濯機105cm・自動車155cmは一般的な製品の目安。バスケットボールのリング高は305cm（10フィート）。</li>
+          <li>状態はURLに保存されます。リンクをコピーして共有すると、同じ身長・名前・比較物で開けます。</li>
         </ul>
       </details>
     </main>
@@ -690,8 +716,8 @@
             { name: "同級生", cm: 135, shirt: "#7d9b8a", pants: "#47545f", hair: "#37312b", skin: "#eec39e" },
             { name: "お兄さん", cm: 165, shirt: "#6b84a3", pants: "#333d4a", hair: "#26221f", skin: "#f0c8a4" }
           ],
-          herMin: 175,
-          herMax: 190,
+          herMin: 100,
+          herMax: 300,
           herValue: 190,
           presets: [
             { label: "4月", cm: 175 },
@@ -708,8 +734,8 @@
             { name: "彼", cm: 140, shirt: "#7d9b8a", pants: "#47545f", hair: "#37312b", skin: "#eec39e" },
             { name: "先輩", cm: 170, shirt: "#6b84a3", pants: "#333d4a", hair: "#26221f", skin: "#f0c8a4" }
           ],
-          herMin: 200,
-          herMax: 220,
+          herMin: 100,
+          herMax: 300,
           herValue: 220,
           presets: [
             { label: "春", cm: 200 },
@@ -725,14 +751,17 @@
             { name: "相手A", cm: 140, shirt: "#7d9b8a", pants: "#47545f", hair: "#37312b", skin: "#eec39e" },
             { name: "相手B", cm: 170, shirt: "#6b84a3", pants: "#333d4a", hair: "#26221f", skin: "#f0c8a4" }
           ],
-          herMin: 150,
-          herMax: 240,
+          herMin: 100,
+          herMax: 300,
           herValue: 190,
           presets: [
-            { label: "180cm", cm: 180 },
+            { label: "150cm", cm: 150 },
+            { label: "170cm", cm: 170 },
             { label: "190cm", cm: 190 },
-            { label: "200cm", cm: 200 },
-            { label: "220cm", cm: 220 }
+            { label: "210cm", cm: 210 },
+            { label: "240cm", cm: 240 },
+            { label: "270cm", cm: 270 },
+            { label: "300cm", cm: 300 }
           ],
           doorName: "ドア",
           seatCm: 45,
@@ -749,18 +778,23 @@
         { id: "meter", name: "身長計", cm: 200, width: 66 },
         { id: "train", name: "電車のドア", cm: 183, width: 116 },
         { id: "desk", name: "学校の机", cm: 70, width: 116 },
-        { id: "ceiling", name: "天井", cm: 240, width: 0 }
+        { id: "ceiling", name: "天井", cm: 240, width: 0 },
+        { id: "fridge", name: "冷蔵庫", cm: 170, width: 92 },
+        { id: "washer", name: "洗濯機", cm: 105, width: 92 },
+        { id: "car", name: "自動車", cm: 155, width: 150 },
+        { id: "hoop", name: "バスケのゴール", cm: 305, width: 96 }
       ];
 
       var state = {
-        seedKey: "seed1",
+        seedKey: "free",
+        herName: "彼女",
         headRatio: 9,
         selectedObjects: ["door", "vending"],
         partnerIndex: 1,
         handCm: 190 * 0.107,
         footCm: 190 * 0.142,
-        seatCm: 38,
-        deskCm: 64,
+        seatCm: 45,
+        deskCm: 70,
         trainDoorCm: 183
       };
 
@@ -788,6 +822,8 @@
         var rounded = Math.round(value * 10) / 10;
         return (rounded > 0 ? "+" : "") + rounded.toFixed(1);
       }
+      function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+      function HN(){ return state.herName || "彼女"; }
       function objectById(id) {
         for (var i = 0; i < OBJECTS.length; i++) {
           if (OBJECTS[i].id === id) return OBJECTS[i];
@@ -1190,6 +1226,35 @@
         svgLine(parent, left, y(70), left + width, y(70), { "class": "measure-line" });
       }
 
+      function drawFridge(parent,cx,width){var l=cx-width/2,t=y(170);
+        svgRect(parent,l,t,width,GROUND-t,{rx:8,fill:"var(--metal)",stroke:"var(--metal-dark)","stroke-width":3});
+        svgLine(parent,l,y(112),l+width,y(112),{stroke:"var(--metal-dark)","stroke-width":3});
+        svgRect(parent,l+width-16,y(160),5,34*S,{rx:2,fill:"var(--metal-dark)"});
+        svgRect(parent,l+width-16,y(104),5,26*S,{rx:2,fill:"var(--metal-dark)"});}
+      function drawWasher(parent,cx,width){var l=cx-width/2,t=y(105);
+        svgRect(parent,l,t,width,GROUND-t,{rx:8,fill:"var(--card)",stroke:"var(--metal-dark)","stroke-width":3});
+        svgRect(parent,l+8,y(102),width-16,12*S,{rx:4,fill:"var(--metal)",opacity:0.6});
+        svgEl(parent,"circle",{cx:cx,cy:y(52),r:Math.min(30,width*0.32),fill:"var(--vending-glass)",stroke:"var(--metal-dark)","stroke-width":4});
+        svgEl(parent,"circle",{cx:l+18,cy:y(96),r:5,fill:"var(--metal-dark)"});}
+      function drawCar(parent,cx,width){var l=cx-width/2;
+        svgEl(parent,"path",{d:"M"+l+","+y(28)+" L"+(l+8)+","+y(82)+" Q"+(l+34)+","+y(88)+" "+(l+48)+","+y(128)+
+          " Q"+(l+56)+","+y(152)+" "+(l+78)+","+y(155)+" L"+(l+104)+","+y(152)+
+          " Q"+(l+126)+","+y(118)+" "+(l+140)+","+y(92)+" Q"+(l+width)+","+y(84)+" "+(l+width)+","+y(40)+
+          " L"+(l+width)+","+y(28)+" Z",fill:"#7d9b8a",stroke:"var(--metal-dark)","stroke-width":3});
+        svgEl(parent,"path",{d:"M"+(l+52)+","+y(124)+" Q"+(l+60)+","+y(146)+" "+(l+78)+","+y(147)+
+          " L"+(l+100)+","+y(144)+" Q"+(l+112)+","+y(122)+" "+(l+122)+","+y(100)+
+          " L"+(l+66)+","+y(100)+" Z",fill:"var(--vending-glass)",opacity:0.9});
+        [l+30,l+width-30].forEach(function(wx){svgEl(parent,"circle",{cx:wx,cy:y(28),r:15,fill:"#333d4a"});
+          svgEl(parent,"circle",{cx:wx,cy:y(28),r:6,fill:"var(--metal)"});});
+        svgLine(parent,l,y(155),l+width,y(155),{"class":"measure-line"});}
+      function drawHoop(parent,cx,width){
+        svgRect(parent,cx+22,y(320),10,320*S,{fill:"var(--metal-dark)"});
+        svgRect(parent,cx-34,y(330),width,46*S,{fill:"var(--card)",stroke:"var(--metal-dark)","stroke-width":3,opacity:0.92});
+        svgRect(parent,cx-16,y(322),36,26*S,{fill:"none",stroke:"var(--accent)","stroke-width":3});
+        svgEl(parent,"ellipse",{cx:cx+2,cy:y(305),rx:22,ry:6,fill:"none",stroke:"var(--accent)","stroke-width":4});
+        svgEl(parent,"path",{d:"M"+(cx-18)+","+y(305)+" L"+(cx-8)+","+y(262)+" L"+(cx+12)+","+y(262)+" L"+(cx+22)+","+y(305),
+          fill:"none",stroke:"var(--metal-dark)","stroke-width":2,"stroke-dasharray":"4 4"});
+        svgLine(parent,cx-40,y(305),cx+40,y(305),{"class":"measure-line"});}
       function drawObject(parent, obj, cx, seed) {
         if (obj.id === "door") drawDoor(parent, cx, obj.width);
         else if (obj.id === "vending") drawVending(parent, cx, obj.width);
@@ -1199,6 +1264,10 @@
         else if (obj.id === "meter") drawMeter(parent, cx, obj.width, seed.herValue);
         else if (obj.id === "train") drawTrainDoor(parent, cx, obj.width);
         else if (obj.id === "desk") drawDesk(parent, cx, obj.width);
+        else if (obj.id === "fridge") drawFridge(parent, cx, obj.width);
+        else if (obj.id === "washer") drawWasher(parent, cx, obj.width);
+        else if (obj.id === "car") drawCar(parent, cx, obj.width);
+        else if (obj.id === "hoop") drawHoop(parent, cx, obj.width);
       }
 
       function figureLabel(parent, cx, name, cm, isHer) {
@@ -1219,6 +1288,17 @@
         while (chart.firstChild) chart.removeChild(chart.firstChild);
 
         var slots = selectedSlotObjects();
+        var maxCm = 240;
+        maxCm = Math.max(maxCm, her + 18, seed.others[0].cm + 18, seed.others[1].cm + 18);
+        state.selectedObjects.forEach(function(id){ var o=objectById(id); if(o) maxCm=Math.max(maxCm, objectCm(o)+22); });
+        maxCm = Math.ceil(maxCm/10)*10;
+        S = 518 / maxCm;
+        var halfPx = function(cm){ return Math.max(52, cm*0.145*S); };
+        CENTERS[0] = GRID_LEFT + halfPx(seed.others[0].cm) + 14;
+        CENTERS[1] = CENTERS[0] + halfPx(seed.others[0].cm) + halfPx(seed.others[1].cm) + 18;
+        CENTERS[2] = CENTERS[1] + halfPx(seed.others[1].cm) + halfPx(her) + 18;
+        OBJECT_START = CENTERS[2] + halfPx(her) + 54;
+        BRACKET_X = CENTERS[2] + halfPx(her) + 28;
         var slotsWidth = 0;
         slots.forEach(function (obj, index) {
           slotsWidth += obj.width + (index > 0 ? OBJECT_GAP : 0);
@@ -1227,7 +1307,7 @@
         var gridRight = chartWidth - 22;
         chart.setAttribute("viewBox", "0 0 " + chartWidth + " 640");
 
-        for (var cm = 0; cm <= 240; cm += 10) {
+        for (var cm = 0; cm <= maxCm; cm += 10) {
           var strong = cm % 50 === 0;
           svgLine(chart, GRID_LEFT, y(cm), gridRight, y(cm),
             { "class": "grid-line" + (strong ? " strong" : "") });
@@ -1277,7 +1357,7 @@
         }, her + "cm");
         figureLabel(chart, CENTERS[0], seed.others[0].name, seed.others[0].cm, false);
         figureLabel(chart, CENTERS[1], seed.others[1].name, seed.others[1].cm, false);
-        figureLabel(chart, CENTERS[2], "彼女", her, true);
+        figureLabel(chart, CENTERS[2], HN(), her, true);
 
         var objectText = state.selectedObjects.map(function (id) {
           var obj = objectById(id);
@@ -1285,7 +1365,7 @@
         }).join("、");
         chart.setAttribute("aria-label",
           seed.label + "の寸法図。" + seed.others[0].name + seed.others[0].cm + "cm、" +
-          seed.others[1].name + seed.others[1].cm + "cm、彼女" + her + "cm、" +
+          seed.others[1].name + seed.others[1].cm + "cm、" + HN() + her + "cm、" +
           fmt1(state.headRatio) + "頭身。比較物は" + (objectText || "なし") +
           "。目盛りは10cmごと。");
       }
@@ -1523,9 +1603,11 @@
         var chart = document.getElementById("seated-chart");
         while (chart.firstChild) chart.removeChild(chart.firstChild);
         var partner = seed.others[state.partnerIndex];
-        var herPerson = { name: "彼女", cm: seed.herValue };
-
-        [0, 50, 100, 150].forEach(function (cm) {
+        var herPerson = { name: HN(), cm: seed.herValue };
+        var maxHead = Math.max(state.seatCm + seed.herValue*0.62, state.seatCm + partner.cm*0.62, 170);
+        SEATED_SCALE = Math.min(1.86, 322/maxHead, 560/Math.max(seed.herValue, partner.cm));
+        [0, 50, 100, 150, 200, 250].forEach(function (cm) {
+          if (cm > maxHead + 20) return;
           var yy = SEATED_GROUND - cm * SEATED_SCALE;
           svgLine(chart, 48, yy, 738, yy, { "class": "grid-line" + (cm === 0 ? " strong" : "") });
           svgEl(chart, "text", { "class": "grid-label", x: 42, y: yy + 5 }, String(cm));
@@ -1534,7 +1616,7 @@
           stroke: "var(--line)", "stroke-width": 1.5, "stroke-dasharray": "4 6"
         });
         svgEl(chart, "text", { "class": "detail-title her", x: 190, y: 28 },
-          "彼女 " + seed.herValue + "cm");
+          HN() + " " + seed.herValue + "cm");
         svgEl(chart, "text", { "class": "detail-title", x: 532, y: 28 },
           partner.name + " " + partner.cm + "cm");
 
@@ -1554,8 +1636,7 @@
           ["肘に合う天板高", herMetrics.idealDesk, partnerMetrics.idealDesk],
           ["天板裏と膝のすき間", herMetrics.kneeClearance, partnerMetrics.kneeClearance]
         ];
-        var html = '<table class="metrics"><thead><tr><th></th><th>彼女</th><th>' +
-          partner.name + '</th><th>差</th></tr></thead><tbody>';
+        var html =  '<table class="metrics"><thead><tr><th></th><th>' + esc(HN()) + '</th><th>' + esc(partner.name) + '</th><th>差</th></tr></thead><tbody>';
         rows.forEach(function (row) {
           var herClass = row[1] < 0 ? "negative" : "her";
           var partnerClass = row[2] < 0 ? "negative" : "";
@@ -1568,10 +1649,10 @@
 
         var note = "";
         if (herMetrics.kneeClearance < 0) {
-          note += "彼女の膝は天板裏より<strong>" + fmt1(-herMetrics.kneeClearance) +
+          note += esc(HN()) + "の膝は天板裏より<strong>" + fmt1(-herMetrics.kneeClearance) +
             "cm高く</strong>、机の下に膝が入りません。";
         } else {
-          note += "彼女の膝と天板裏のすき間は<strong>" + fmt1(herMetrics.kneeClearance) + "cm</strong>です。";
+          note += esc(HN()) + "の膝と天板裏のすき間は<strong>" + fmt1(herMetrics.kneeClearance) + "cm</strong>です。";
         }
         if (herMetrics.kneeRise > 0) {
           note += "座面が膝裏より" + fmt1(herMetrics.kneeRise) + "cm低い分、膝が上がります。";
@@ -1586,7 +1667,7 @@
 
         chart.setAttribute("aria-label",
           "椅子に座ったときの比較。座面" + state.seatCm + "cm、机の天板" + state.deskCm +
-          "cm。彼女" + seed.herValue + "cmの頭頂は床から" + fmt1(herMetrics.headTop) +
+          "cm。" + HN() + seed.herValue + "cmの頭頂は床から" + fmt1(herMetrics.headTop) +
           "cm、膝の上端は" + fmt1(herMetrics.kneeTop) + "cm。" + partner.name + partner.cm +
           "cmの頭頂は" + fmt1(partnerMetrics.headTop) + "cm、膝の上端は" +
           fmt1(partnerMetrics.kneeTop) + "cm。");
@@ -1644,7 +1725,7 @@
         svgEl(chart, "text", { "class": "detail-title", x: 262, y: 24 }, "足長");
 
         var handBaseY = 198;
-        var handScale = 5.8;
+        var handScale = Math.min(5.8, 158/Math.max(state.handCm, partnerHand));
         var handShapes = [
           { length: state.handCm, her: true },
           { length: partnerHand, her: false }
@@ -1667,11 +1748,11 @@
           148, handBaseY - state.handCm * handScale, { "class": "gap-bracket" });
         svgEl(chart, "text", {
           "class": "measure-label", x: 82, y: 224, "text-anchor": "middle"
-        }, "彼女 " + fmt1(state.handCm) + "cm");
+        }, HN() + " " + fmt1(state.handCm) + "cm");
 
         var footHeelX = 188;
         var footCenterY = 104;
-        var footScale = 4.35;
+        var footScale = Math.min(4.35, 148/Math.max(state.footCm, partnerFoot));
         var footShapes = [
           { length: state.footCm, her: true },
           { length: partnerFoot, her: false }
@@ -1705,10 +1786,10 @@
           footHeelX + state.footCm * footScale, footDimY + 6, { "class": "gap-bracket" });
         svgEl(chart, "text", {
           "class": "measure-label", x: 262, y: 224, "text-anchor": "middle"
-        }, "彼女 " + fmt1(state.footCm) + "cm");
+        }, HN() + " " + fmt1(state.footCm) + "cm");
 
-        var html = '<table class="metrics"><thead><tr><th></th><th>彼女</th><th>' +
-          partner.name + '</th><th>差</th></tr></thead><tbody>' +
+        var html =  '<table class="metrics"><thead><tr><th></th><th>' + esc(HN()) + '</th><th>' + esc(partner.name) + '</th><th>差</th></tr></thead><tbody>';
+        html +=
           '<tr><td>手長</td><td class="her">' + fmt1(state.handCm) + "cm</td><td>" +
           fmt1(partnerHand) + "cm</td><td>" + signed1(state.handCm - partnerHand) + "cm</td></tr>" +
           '<tr><td>足長</td><td class="her">' + fmt1(state.footCm) + "cm</td><td>" +
@@ -1717,7 +1798,7 @@
         document.getElementById("extremity-metrics").innerHTML = html;
 
         chart.setAttribute("aria-label",
-          "手足の大きさの比較。彼女の手長" + fmt1(state.handCm) + "cm、足長" +
+          "手足の大きさの比較。" + HN() + "の手長" + fmt1(state.handCm) + "cm、足長" +
           fmt1(state.footCm) + "cm。" + partner.name + "の手長は目安" + fmt1(partnerHand) +
           "cm、足長は目安" + fmt1(partnerFoot) + "cm。輪郭は手首とかかとをそろえて重ねています。");
       }
@@ -1768,7 +1849,7 @@
           return "測定上限を" + (her - obj.cm) + "cm超える";
         }
         if (obj.id === "desk") {
-          return "天板70cmは彼女の膝上あたり・身長との差" + (her - 70) + "cm";
+          return "天板70cmは" + HN() + "の膝上あたり・身長との差" + (her - 70) + "cm";
         }
         var gap = objectCm(obj) - her;
         if (gap > 0) return obj.id === "ceiling" ? "頭上" + gap + "cm" : "頭上あと" + gap + "cm";
@@ -1780,6 +1861,13 @@
         var her = seed.herValue;
         document.getElementById("her-value").textContent = her;
         heightSlider.value = her;
+        document.getElementById("her-number").value = her;
+        document.getElementById("her-name-label").textContent = HN();
+        document.getElementById("head-ratio-label").textContent = HN() + "の頭身";
+        document.getElementById("hand-length-label").textContent = HN() + "の手長";
+        document.getElementById("foot-length-label").textContent = HN() + "の足長";
+        var totalIn = her/2.54, ft = Math.floor(totalIn/12), inch = totalIn-ft*12;
+        document.getElementById("her-sub").textContent = "(" + fmt1(her/100) + "m / " + ft + "ft " + fmt1(inch) + "in)";
 
         headRatioSlider.value = state.headRatio;
         document.getElementById("head-ratio-value").textContent =
@@ -1809,10 +1897,10 @@
 
         var diffs = "";
         seed.others.forEach(function (p) {
-          diffs += '<div class="diff-row"><span class="who">' + p.name +
+          diffs += '<div class="diff-row"><span class="who">' + esc(p.name) +
             "（" + p.cm + "cm）より</span>" +
-            '<span class="amount">+' + (her - p.cm) + "cm（頭" +
-            fmt1((her - p.cm) / herHeadCm(her)) + "個分・頭頂は彼女の" +
+            '<span class="amount">' + (her-p.cm>=0?"+":"") + (her - p.cm) + "cm（頭" +
+            fmt1((her - p.cm) / herHeadCm(her)) + "個分・頭頂は" + esc(HN()) + "の" +
             landmarkFor(p.cm, her) + "あたり）</span></div>";
         });
         document.getElementById("diffs").innerHTML = diffs;
@@ -1839,7 +1927,7 @@
           var id = btn.getAttribute("data-object");
           var selected = state.selectedObjects.indexOf(id) !== -1;
           btn.setAttribute("aria-pressed", String(selected));
-          btn.disabled = !selected && state.selectedObjects.length >= 3;
+          btn.disabled = !selected && state.selectedObjects.length >= 4;
         });
         document.querySelectorAll("#chair-presets .chip").forEach(function (btn) {
           btn.setAttribute("aria-pressed", String(
@@ -1854,20 +1942,35 @@
         updateRangeFills();
       }
 
+      function syncUrl() {
+        try {
+          var seed = SEEDS[state.seedKey];
+          var q = new URLSearchParams();
+          q.set("tab", state.seedKey); q.set("her", seed.herValue);
+          q.set("name", HN()); q.set("a", seed.others[0].cm); q.set("b", seed.others[1].cm);
+          q.set("an", seed.others[0].name); q.set("bn", seed.others[1].name);
+          q.set("head", state.headRatio); q.set("obj", state.selectedObjects.join(","));
+          q.set("partner", state.partnerIndex); q.set("seat", state.seatCm);
+          q.set("desk", state.deskCm); q.set("train", state.trainDoorCm);
+          q.set("hand", fmt1(state.handCm)); q.set("foot", fmt1(state.footCm));
+          history.replaceState(null, "", location.pathname + "?" + q.toString());
+        } catch (e) {}
+      }
       function renderAll() {
         var seed = SEEDS[state.seedKey];
         renderChart(seed);
         renderSeated(seed);
         renderExtremities(seed);
         renderReadout(seed);
+        syncUrl();
       }
 
       function setHerHeight(cm) {
         var seed = SEEDS[state.seedKey];
         var old = seed.herValue;
         if (old !== cm) {
-          state.handCm *= cm / old;
-          state.footCm *= cm / old;
+          state.handCm = Math.min(42, Math.max(8, state.handCm * cm / old));
+          state.footCm = Math.min(58, Math.max(12, state.footCm * cm / old));
           seed.herValue = cm;
         }
         renderAll();
@@ -1878,8 +1981,8 @@
         state.seedKey = key;
         var seed = SEEDS[key];
         if (oldHer !== seed.herValue) {
-          state.handCm *= seed.herValue / oldHer;
-          state.footCm *= seed.herValue / oldHer;
+          state.handCm = Math.min(42, Math.max(8, state.handCm * seed.herValue / oldHer));
+          state.footCm = Math.min(58, Math.max(12, state.footCm * seed.herValue / oldHer));
         }
         state.seatCm = seed.seatCm;
         state.deskCm = seed.deskCm;
@@ -1920,6 +2023,9 @@
           partnerSwitch.appendChild(btn);
         });
 
+        document.getElementById("her-name").value = HN();
+        document.getElementById("other1-name").value = seed.others[0].name;
+        document.getElementById("other2-name").value = seed.others[1].name;
         renderAll();
       }
 
@@ -1953,7 +2059,7 @@
           var index = state.selectedObjects.indexOf(id);
           if (index !== -1) {
             state.selectedObjects.splice(index, 1);
-          } else if (state.selectedObjects.length < 3) {
+          } else if (state.selectedObjects.length < 4) {
             state.selectedObjects.push(id);
           }
           renderAll();
@@ -1967,6 +2073,7 @@
         });
       });
       document.getElementById("tab-seed1").addEventListener("click", function () {
+  
         selectSeed("seed1");
       });
       document.getElementById("tab-seed2").addEventListener("click", function () {
@@ -1986,7 +2093,111 @@
         renderAll();
       });
 
-      selectSeed("seed1");
+      /* ---- generic-tool extras: names, number input, animation, share, PNG ---- */
+      document.getElementById("her-number").addEventListener("change", function (e) {
+        var v = Math.min(300, Math.max(100, Number(e.target.value) || 190));
+        setHerHeight(v);
+      });
+      document.getElementById("her-name").addEventListener("input", function (e) {
+        state.herName = e.target.value.trim() || "彼女"; renderAll();
+      });
+      ["other1-name", "other2-name"].forEach(function (id, i) {
+        document.getElementById(id).addEventListener("input", function (e) {
+          SEEDS[state.seedKey].others[i].name = e.target.value.trim() || (i ? "相手B" : "相手A");
+          renderAll();
+        });
+      });
+      var growthTimer = null;
+      document.getElementById("play-growth").addEventListener("click", function () {
+        var btn = this;
+        if (growthTimer) { clearInterval(growthTimer); growthTimer = null; btn.textContent = "▶ 成長アニメーション"; return; }
+        var target = SEEDS[state.seedKey].herValue;
+        if (target <= 120) target = 240;
+        var start = 100, t0 = Date.now(), dur = 3600;
+        btn.textContent = "■ 停止";
+        growthTimer = setInterval(function () {
+          var k = Math.min(1, (Date.now() - t0) / dur);
+          var eased = 1 - Math.pow(1 - k, 2);
+          setHerHeight(Math.round(start + (target - start) * eased));
+          if (k >= 1) { clearInterval(growthTimer); growthTimer = null; btn.textContent = "▶ 成長アニメーション"; }
+        }, 40);
+      });
+      document.getElementById("copy-link").addEventListener("click", function () {
+        syncUrl();
+        var note = document.getElementById("action-note");
+        function done(){ note.textContent = "リンクをコピーしました"; setTimeout(function(){note.textContent="";},2500); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(location.href).then(done, function(){ note.textContent = location.href; });
+        } else { note.textContent = location.href; }
+      });
+      document.getElementById("download-png").addEventListener("click", function () {
+        var chart = document.getElementById("chart");
+        var clone = chart.cloneNode(true);
+        var vb = chart.viewBox.baseVal;
+        clone.setAttribute("xmlns", SVG_NS);
+        clone.setAttribute("width", vb.width * 2); clone.setAttribute("height", vb.height * 2);
+        var cs = getComputedStyle(document.documentElement);
+        var vars = ["--card","--ink","--muted","--grid","--grid-strong","--accent","--door-fill","--door-panel","--door-line","--object-line","--vending","--vending-dark","--vending-glass","--shelf","--shelf-dark","--noren","--noren-dark","--metal","--metal-dark"];
+        var css = ":root{" + vars.map(function(v){return v+":"+cs.getPropertyValue(v)+";";}).join("") + "}" +
+          "text{font-family:sans-serif}.grid-line{stroke:var(--grid)}.grid-line.strong{stroke:var(--grid-strong)}" +
+          ".grid-label{fill:var(--muted);font-size:15px;text-anchor:end}.ground{stroke:var(--grid-strong);stroke-width:2.5}" +
+          ".name-label{fill:var(--ink);font-size:18px;font-weight:600;text-anchor:middle}.cm-label{fill:var(--muted);font-size:16px;text-anchor:middle}" +
+          ".name-label.her,.cm-label.her{fill:var(--accent)}.her-height-label{fill:var(--accent);font-size:21px;font-weight:700;text-anchor:middle}" +
+          ".head-line{stroke:var(--accent);stroke-width:1.6;stroke-dasharray:6 6;opacity:.55}.gap-bracket{stroke:var(--accent);stroke-width:2.2}.gap-dot{fill:var(--accent)}" +
+          ".door-body{fill:var(--door-fill);stroke:var(--door-line);stroke-width:3}.door-panel{fill:var(--door-panel);stroke:var(--door-line);stroke-width:1.6;opacity:.75}.door-knob{fill:var(--door-line)}" +
+          ".ceiling-line{stroke:var(--object-line);stroke-width:3}.ceiling-hatch{stroke:var(--object-line);stroke-width:1.6;opacity:.65}.ceiling-label{fill:var(--muted);font-size:16px;font-weight:600;text-anchor:end}" +
+          ".measure-line{stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 5;opacity:.65}";
+        var style = document.createElementNS(SVG_NS, "style"); style.textContent = css;
+        clone.insertBefore(style, clone.firstChild);
+        var bg = document.createElementNS(SVG_NS, "rect");
+        bg.setAttribute("x",0); bg.setAttribute("y",0);
+        bg.setAttribute("width",vb.width); bg.setAttribute("height",vb.height);
+        bg.setAttribute("fill", cs.getPropertyValue("--card") || "#fff");
+        clone.insertBefore(bg, style.nextSibling);
+        var xml = new XMLSerializer().serializeToString(clone);
+        var img = new Image();
+        img.onload = function () {
+          var canvas = document.createElement("canvas");
+          canvas.width = vb.width * 2; canvas.height = vb.height * 2;
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          var a = document.createElement("a");
+          a.download = "height-chart-" + SEEDS[state.seedKey].herValue + "cm.png";
+          a.href = canvas.toDataURL("image/png"); a.click();
+          URL.revokeObjectURL(img.src);
+        };
+        img.src = URL.createObjectURL(new Blob([xml], {type:"image/svg+xml;charset=utf-8"}));
+      });
+
+      /* init: URL params win, otherwise free preset is the default */
+      (function init() {
+        var q = new URLSearchParams(location.search);
+        var tab = q.get("tab");
+        selectSeed(SEEDS[tab] ? tab : "free");
+        var seed = SEEDS[state.seedKey];
+        function num(key, lo, hi) { var v = Number(q.get(key)); return isFinite(v) && q.get(key) !== null ? Math.min(hi, Math.max(lo, v)) : null; }
+        if (q.get("name")) state.herName = q.get("name").slice(0,12);
+        if (q.get("an")) seed.others[0].name = q.get("an").slice(0,12);
+        if (q.get("bn")) seed.others[1].name = q.get("bn").slice(0,12);
+        var a = num("a",80,300), b = num("b",80,300);
+        if (a !== null) seed.others[0].cm = a;
+        if (b !== null) seed.others[1].cm = b;
+        var head = num("head",7,10); if (head !== null) state.headRatio = head;
+        var seat = num("seat",25,75); if (seat !== null) state.seatCm = seat;
+        var desk = num("desk",45,130); if (desk !== null) state.deskCm = desk;
+        var train = num("train",180,185); if (train !== null) state.trainDoorCm = train;
+        var partner = num("partner",0,1); if (partner !== null) state.partnerIndex = partner;
+        if (q.get("obj") !== null) {
+          state.selectedObjects = q.get("obj").split(",").filter(function(id){return objectById(id);}).slice(0,4);
+        }
+        var her = num("her",100,300);
+        if (her !== null) setHerHeight(her);
+        var hand = num("hand",8,42); if (hand !== null) state.handCm = hand;
+        var foot = num("foot",12,58); if (foot !== null) state.footCm = foot;
+        document.getElementById("her-name").value = HN();
+        document.getElementById("other1-name").value = seed.others[0].name;
+        document.getElementById("other2-name").value = seed.others[1].name;
+        renderAll();
+      })();
     </script>
   </body>
 </html>
