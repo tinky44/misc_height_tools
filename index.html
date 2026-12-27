@@ -2304,8 +2304,12 @@
         var shoulderY = hipY + torso * Math.cos(tr);
         var headTopX = hipX + headFwd;
         var headTopY = shoulderY + neckHead * Math.cos(headAngle);
-        var headCx = shoulderX + (headTopX - shoulderX) * 0.55;
-        var headCy = shoulderY + (headTopY - shoulderY) * 0.55;
+        /* Head centre sits half a head length below the crown along the
+           tilted head axis. (Placing it at a fixed fraction of the
+           shoulder->crown segment put the face several cm away from the
+           hair, which was drawn up to the crown.) */
+        var headCx = headTopX - Math.sin(headAngle) * head * 0.5;
+        var headCy = headTopY - Math.cos(headAngle) * head * 0.5;
 
         /* legs: thigh + shin, knee forward when bent; swing while walking */
         var thigh = leg * 0.52, shin = leg * 0.48;
@@ -2373,27 +2377,42 @@
           cx: X(wristX), cy: Y(wristY - 2), r: Math.max(4, state.handCm * 0.17 * sc), fill: skin
         });
 
-        /* head + bob, tilted with the neck angle */
-        svgEl(chart, "ellipse", {
-          cx: X(headCx), cy: Y(headCy),
-          rx: head * 0.31 * sc, ry: head * 0.44 * sc, fill: skin,
-          transform: "rotate(" + (theta * 0.85) + " " + X(headCx) + " " + Y(headCy) + ")"
+        /* Neck: shoulder to the chin end of the head axis. */
+        var chinX = headTopX - Math.sin(headAngle) * head;
+        var chinY = headTopY - Math.cos(headAngle) * head;
+        svgLine(chart, X(shoulderX), Y(shoulderY), X(chinX), Y(chinY), {
+          stroke: skin, "stroke-width": Math.max(5, h * 0.036 * sc),
+          "stroke-linecap": "round"
         });
-        var hairBackX = headCx - Math.cos(headAngle) * head * 0.30;
-        var hairBackY = headCy + Math.sin(headAngle) * head * 0.30;
-        svgEl(chart, "path", {
-          d: "M" + P(hairBackX, hairBackY - head * 0.55) +
-             " Q" + P(hairBackX - head * 0.22, headCy + head * 0.30) + " " +
-                   P(headTopX, headTopY) +
-             " Q" + P(headCx + head * 0.34, headCy + head * 0.34) + " " +
-                   P(headCx + head * 0.30, headCy + head * 0.02) +
-             " Q" + P(headCx, headCy + head * 0.26) + " " +
-                   P(hairBackX, hairBackY - head * 0.55) + " Z",
+
+        /* Head + bob + eye in ONE group, drawn in head-local cm
+           (x = forward, y = up, origin = head centre) and tilted by the
+           neck angle. Sharing the transform keeps the hair glued to the
+           face at every bend / walking phase; the crown of the hair
+           lands exactly on (headTopX, headTopY). */
+        var headGroup = svgEl(chart, "g", {
+          transform: "translate(" + X(headCx).toFixed(1) + " " + Y(headCy).toFixed(1) +
+            ") rotate(" + (headAngle * 180 / Math.PI).toFixed(2) +
+            ") scale(" + sc.toFixed(4) + " " + (-sc).toFixed(4) + ")"
+        });
+        function HP(dx, dy) { return dx.toFixed(2) + "," + dy.toFixed(2); }
+        /* bob shell, same proportions as the seated side view */
+        svgEl(headGroup, "path", {
+          d: "M" + HP(-head * 0.42, -head * 0.5 - 2) +
+             " L" + HP(-head * 0.42, head * 0.08) +
+             " Q" + HP(-head * 0.42, head * 0.5) + " " + HP(0, head * 0.5) +
+             " Q" + HP(head * 0.42, head * 0.5) + " " + HP(head * 0.42, head * 0.08) +
+             " L" + HP(head * 0.38, -head * 0.5 - 1) +
+             " Q" + HP(0, -head * 0.5 - 4) + " " + HP(-head * 0.42, -head * 0.5 - 2) + " Z",
           fill: hair
         });
-        svgEl(chart, "circle", {
-          cx: X(headCx + head * 0.16), cy: Y(headCy + head * 0.02),
-          r: 2.4, fill: "#33291f"
+        svgEl(headGroup, "ellipse", {
+          cx: head * 0.08, cy: 0,
+          rx: head * 0.30, ry: head * 0.42, fill: skin
+        });
+        svgEl(headGroup, "circle", {
+          cx: head * 0.20, cy: head * 0.02,
+          r: 2.4 / sc, fill: "#33291f"
         });
 
         /* centre-of-mass guide: from torso midpoint straight down */
