@@ -474,6 +474,11 @@
       .name-grid input, .num-input { font:inherit; color:var(--ink); background:transparent; border:1.5px solid var(--line); border-radius:8px; padding:7px 9px; min-width:0; }
       .num-input { width:84px; text-align:right; font-variant-numeric:tabular-nums; }
       .her-readout .sub { color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; }
+      .toggle-row { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 4px; }
+      .duck-card { margin-top:16px; }
+      .duck-controls { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 18px; align-items:center; }
+      .duck-presets { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 8px; }
+      @media (max-width:560px){ .duck-controls{grid-template-columns:minmax(0,1fr);} }
       @media (max-width:560px){ .name-grid{grid-template-columns:1fr;} }
 
       @media (max-width: 900px) {
@@ -526,6 +531,11 @@
             <button type="button" class="chip" data-object="fridge" aria-pressed="false">冷蔵庫170cm</button>
             <button type="button" class="chip" data-object="washer" aria-pressed="false">洗濯機105cm</button>
             <button type="button" class="chip" data-object="car" aria-pressed="false">自動車155cm</button>
+            <button type="button" class="chip" data-object="chair" aria-pressed="false">椅子80cm</button>
+            <button type="button" class="chip" data-object="phone" aria-pressed="false">公衆電話150cm</button>
+            <button type="button" class="chip" data-object="postbox" aria-pressed="false">郵便ポスト130cm</button>
+            <button type="button" class="chip" data-object="kitchen" aria-pressed="false">キッチン天板85cm</button>
+            <button type="button" class="chip" data-object="bicycle" aria-pressed="false">自転車110cm</button>
             <button type="button" class="chip" data-object="hoop" aria-pressed="false">バスケのゴール305cm</button>
           </div>
         </section>
@@ -568,7 +578,22 @@
           </section>
 
           <section>
+            <h2>服装</h2>
+            <div class="toggle-row" id="outfit-switch" aria-label="彼女の服装">
+              <button type="button" class="chip" data-outfit="normal" aria-pressed="true">いつもの服</button>
+              <button type="button" class="chip" data-outfit="jumper" aria-pressed="false">ジャンパースカート</button>
+              <button type="button" class="chip" data-outfit="pleats" aria-pressed="false">プリーツスカート（制服風）</button>
+            </div>
+            <p class="small-note">ジャンパースカートとプリーツは、小学生の制服みたいな子供感のある見た目です。大人の相手と並べると背比べ感が出ます。</p>
+          </section>
+
+          <section>
             <h2>相手と電車のドア</h2>
+            <div class="toggle-row" aria-label="比較相手の表示">
+              <button type="button" class="chip" id="show-other1" aria-pressed="true">相手Aを表示</button>
+              <button type="button" class="chip" id="show-other2" aria-pressed="true">相手Bを表示</button>
+            </div>
+            <p class="small-note">相手は0人・1人・2人から選べます。減らした分、比較物を並べる余地が増えます。</p>
             <div class="control-label-row">
               <label for="other1-height" id="other1-label">相手Aの身長</label>
               <span class="control-value" id="other1-value">135cm</span>
@@ -698,6 +723,36 @@
         </section>
       </div>
 
+      <section class="card panel-card duck-card" aria-label="ドアをくぐるときの猫背">
+        <h2>ドアをくぐるとき（猫背シミュレーション）</h2>
+        <p class="small-note">横から見た簡易モデルです。ドア高に対して背中をどれくらい曲げる必要があるか、猫背が過ぎると重心が前にずれるので膝も曲げて腰を落とす、という分担を計算します。</p>
+        <div class="duck-presets" id="duck-presets" aria-label="ドア高さのプリセット">
+          <button type="button" class="chip" data-duck="155" aria-pressed="false">暖簾の下端155cm</button>
+          <button type="button" class="chip" data-duck="180" aria-pressed="false">電車のドア180cm</button>
+          <button type="button" class="chip" data-duck="185" aria-pressed="false">電車のドア185cm</button>
+          <button type="button" class="chip" data-duck="200" aria-pressed="true">ドア200cm</button>
+        </div>
+        <div class="duck-controls">
+          <div>
+            <div class="control-label-row">
+              <label for="duck-door-height">くぐる高さ</label>
+              <span class="control-value" id="duck-door-value">200cm</span>
+            </div>
+            <div class="slider-row">
+              <span class="bound">140</span>
+              <input type="range" id="duck-door-height" min="140" max="230" step="1" value="200"
+                     aria-label="くぐる高さ（cm）" />
+              <span class="bound">230</span>
+            </div>
+          </div>
+          <button type="button" class="chip" id="play-walk">▶ 歩いてくぐる</button>
+        </div>
+        <svg class="detail" id="duck-chart" viewBox="0 0 760 430" role="img"
+             aria-label="ドアをくぐるときの猫背の図"></svg>
+        <div id="duck-metrics"></div>
+        <p class="note" id="duck-note"></p>
+      </section>
+
       <details class="dimension-memo">
         <summary>寸法メモ</summary>
         <ul>
@@ -710,6 +765,8 @@
           <li>電車のドアは180〜185cmの範囲で調整できます。学校の机は天板70cmとして置いています。</li>
           <li>本棚180cm、暖簾は上端185cm・下端155cm、身長計は測定上限200cmとして置いています。</li>
           <li>冷蔵庫170cm・洗濯機105cm・自動車155cmは一般的な製品の目安。バスケットボールのリング高は305cm（10フィート）。</li>
+          <li>椅子80cm：学校椅子（座面44cm・背もたれ上端まで約80cmの製品例）。公衆電話150cmはスタンドに載った本体上端の目安で、電話ボックス全体の高さではありません。郵便ポスト130cm・キッチン天板85cm・自転車のハンドル110cmも一般的な目安です。</li>
+          <li>ドアくぐりの猫背は簡易モデルです。背中の曲げと膝の曲げの分担は目安で、実際の姿勢とはずれます。</li>
           <li>状態はURLに保存されます。リンクをコピーして共有すると、同じ身長・名前・比較物で開けます。</li>
         </ul>
       </details>
@@ -792,6 +849,11 @@
         { id: "fridge", name: "冷蔵庫", cm: 170, width: 92 },
         { id: "washer", name: "洗濯機", cm: 105, width: 92 },
         { id: "car", name: "自動車", cm: 155, width: 150 },
+        { id: "chair", name: "椅子", cm: 80, width: 92 },
+        { id: "phone", name: "公衆電話", cm: 150, width: 82 },
+        { id: "postbox", name: "郵便ポスト", cm: 130, width: 88 },
+        { id: "kitchen", name: "キッチン天板", cm: 85, width: 118 },
+        { id: "bicycle", name: "自転車", cm: 110, width: 150 },
         { id: "hoop", name: "バスケのゴール", cm: 305, width: 96 }
       ];
 
@@ -808,7 +870,11 @@
         trainDoorCm: 183,
         pose: "auto",
         poseKnee: null,
-        poseAnkle: null
+        poseAnkle: null,
+        visibleOthers: [true, true],
+        outfit: "normal",
+        duckDoorCm: 200,
+        duckPhase: null
       };
 
       /* Main chart geometry: people and object heights share one scale.
@@ -925,16 +991,28 @@
         });
       }
 
+      function outfitColors() {
+        if (state.outfit === "jumper") return {
+          top: "#f4efe2", skirt: "#33415e", skirtDark: "#26324a",
+          strap: "#33415e", collar: "#f4efe2", bow: "#b0512a", pleats: true, jumper: true };
+        if (state.outfit === "pleats") return {
+          top: "#f4efe2", skirt: "#46586e", skirtDark: "#35455a",
+          strap: null, collar: "#33415e", bow: "#b0512a", pleats: true, jumper: false };
+        return { top: "#d9c9a8", skirt: "#b0512a", skirtDark: "#93421f",
+          strap: null, collar: null, bow: null, pleats: false, jumper: false };
+      }
+
       /* 彼女: スカート + ボブ。頭身スライダーは頭長と肩まわりに効く。 */
       function girl(parent, cx, h) {
-        var skin = "#f2c9a7", hair = "#4a3428", top = "#d9c9a8",
-            skirt = "#b0512a", skirtDark = "#93421f", shoe = "#5b3a2a";
+        var oc = outfitColors();
+        var skin = "#f2c9a7", hair = "#4a3428", top = oc.top,
+            skirt = oc.skirt, skirtDark = oc.skirtDark, shoe = "#5b3a2a";
         var head = herHeadCm(h), chin = h - head;
         var shoulderH = chin - 3;
         var widthFactor = Math.pow(9 / state.headRatio, 0.18);
         var shoulderHalf = h * 0.082 * widthFactor;
         var waistH = h * 0.62, waistHalf = h * 0.066 * widthFactor;
-        var hemH = h * 0.435, hemHalf = h * 0.135 * Math.pow(widthFactor, 0.6);
+        var hemH = h * (oc.pleats ? 0.455 : 0.435), hemHalf = h * (oc.pleats ? 0.148 : 0.135) * Math.pow(widthFactor, 0.6);
         var legDx = h * 0.045;
 
         [-1, 1].forEach(function (side) {
@@ -968,12 +1046,55 @@
              " Q" + pt(cx, 0, hemH - h * 0.018) + " " + pt(cx, -hemHalf, hemH) + " Z",
           fill: skirt
         });
-        [-0.55, 0, 0.55].forEach(function (f) {
+        (oc.pleats ? [-0.8,-0.55,-0.3,0,0.3,0.55,0.8] : [-0.55, 0, 0.55]).forEach(function (f) {
           svgLine(parent,
             cx + f * waistHalf * S, y(waistH),
             cx + f * hemHalf * S * 1.06, y(hemH + h * 0.012),
-            { stroke: skirtDark, "stroke-width": 2, opacity: 0.55 });
+            { stroke: skirtDark, "stroke-width": oc.pleats ? 2.4 : 2, opacity: oc.pleats ? 0.75 : 0.55 });
         });
+        if (oc.jumper) {
+          /* bib front + shoulder straps over the white blouse */
+          svgEl(parent, "path", {
+            d: "M" + pt(cx, -waistHalf * 0.92, waistH + 1) +
+               " L" + pt(cx, waistHalf * 0.92, waistH + 1) +
+               " L" + pt(cx, waistHalf * 0.78, shoulderH - h * 0.075) +
+               " L" + pt(cx, -waistHalf * 0.78, shoulderH - h * 0.075) + " Z",
+            fill: oc.skirt
+          });
+          [-1, 1].forEach(function (side) {
+            svgLine(parent,
+              cx + side * waistHalf * 0.62 * S, y(shoulderH - h * 0.075),
+              cx + side * shoulderHalf * 0.58 * S, y(shoulderH - h * 0.012),
+              { stroke: oc.strap, "stroke-width": Math.max(4, h * 0.028 * S), "stroke-linecap": "round" });
+            svgEl(parent, "circle", {
+              cx: cx + side * waistHalf * 0.62 * S, cy: y(shoulderH - h * 0.082),
+              r: Math.max(2.5, h * 0.008 * S), fill: "#d9a441"
+            });
+          });
+        }
+        if (oc.collar && !oc.jumper) {
+          svgEl(parent, "path", {
+            d: "M" + pt(cx, -shoulderHalf * 0.72, shoulderH - h * 0.005) +
+               " L" + pt(cx, 0, shoulderH - h * 0.075) +
+               " L" + pt(cx, shoulderHalf * 0.72, shoulderH - h * 0.005) +
+               " L" + pt(cx, shoulderHalf * 0.52, shoulderH + h * 0.012) +
+               " L" + pt(cx, 0, shoulderH - h * 0.045) +
+               " L" + pt(cx, -shoulderHalf * 0.52, shoulderH + h * 0.012) + " Z",
+            fill: oc.collar
+          });
+        }
+        if (oc.bow) {
+          var bowY = shoulderH - h * 0.062;
+          [-1, 1].forEach(function (side) {
+            svgEl(parent, "path", {
+              d: "M" + pt(cx, 0, bowY) +
+                 " L" + pt(cx, side * h * 0.032, bowY + h * 0.016) +
+                 " L" + pt(cx, side * h * 0.032, bowY - h * 0.016) + " Z",
+              fill: oc.bow
+            });
+          });
+          svgEl(parent, "circle", { cx: cx, cy: y(bowY), r: Math.max(3, h * 0.010 * S), fill: oc.bow });
+        }
 
         svgRect(parent, cx - h * 0.018 * S, y(chin + 2),
           h * 0.036 * S, 5 * S, { fill: skin });
@@ -1280,6 +1401,126 @@
         svgEl(parent,"path",{d:"M"+(cx-18)+","+y(305)+" L"+(cx-8)+","+y(262)+" L"+(cx+12)+","+y(262)+" L"+(cx+22)+","+y(305),
           fill:"none",stroke:"var(--metal-dark)","stroke-width":2,"stroke-dasharray":"4 4"});
         svgLine(parent,cx-40,y(305),cx+40,y(305),{"class":"measure-line"});}
+      function drawChair(parent, cx, width) {
+        var left = cx - width / 2;
+        /* front view: backrest top 80cm, seat 45cm */
+        svgRect(parent, left + 8, y(80), width - 16, 22 * S, {
+          rx: 6, fill: "var(--shelf)", stroke: "var(--shelf-dark)", "stroke-width": 2.5
+        });
+        [left + 13, left + width - 19].forEach(function (x) {
+          svgRect(parent, x, y(58), 6, 13 * S, { fill: "var(--shelf-dark)" });
+        });
+        svgRect(parent, left, y(45), width, 3.5 * S, {
+          rx: 3, fill: "var(--shelf)", stroke: "var(--shelf-dark)", "stroke-width": 2.5
+        });
+        [left + 7, left + width - 13].forEach(function (x) {
+          svgRect(parent, x, y(41.5), 6, 41.5 * S, { fill: "var(--metal-dark)" });
+          svgRect(parent, x - 4, GROUND - 5, 14, 5, { fill: "var(--metal-dark)" });
+        });
+        svgLine(parent, left + 7, y(18), left + width - 7, y(18),
+          { stroke: "var(--metal-dark)", "stroke-width": 3 });
+        svgLine(parent, left, y(80), left + width, y(80), { "class": "measure-line" });
+      }
+      function drawPhone(parent, cx, width) {
+        var left = cx - width / 2;
+        /* stand + green public phone, top of unit about 150cm */
+        svgRect(parent, cx - 5, y(96), 10, 96 * S, { fill: "var(--metal-dark)" });
+        svgRect(parent, cx - 24, GROUND - 6, 48, 6, { rx: 3, fill: "var(--metal-dark)" });
+        svgRect(parent, left, y(150), width, 56 * S, {
+          rx: 8, fill: "#3e7d4e", stroke: "#2c5a38", "stroke-width": 3
+        });
+        svgRect(parent, left + 9, y(144), width - 18, 10 * S, {
+          rx: 3, fill: "var(--vending-glass)", opacity: 0.92
+        });
+        svgEl(parent, "text", {
+          x: cx, y: y(137), "text-anchor": "middle",
+          "font-size": 13, "font-weight": 700, fill: "#2c5a38"
+        }, "公衆電話");
+        /* receiver on the left side */
+        svgRect(parent, left + 6, y(130), 9, 26 * S, { rx: 4, fill: "#26313a" });
+        /* keypad */
+        for (var r = 0; r < 4; r++) for (var c = 0; c < 3; c++) {
+          svgEl(parent, "circle", {
+            cx: cx + 2 + c * 13, cy: y(126 - r * 7), r: 4, fill: "#e8e2d4"
+          });
+        }
+        svgRect(parent, left + 20, y(100), width - 30, 5 * S, {
+          rx: 2, fill: "#2c5a38"
+        });
+        svgLine(parent, left, y(150), left + width, y(150), { "class": "measure-line" });
+      }
+      function drawPostbox(parent, cx, width) {
+        var left = cx - width / 2;
+        svgRect(parent, left, y(130), width, 92 * S, {
+          rx: 10, fill: "#b03a2e", stroke: "#7e2a21", "stroke-width": 3
+        });
+        svgRect(parent, left + 10, y(118), width - 20, 6 * S, {
+          rx: 3, fill: "#26313a"
+        });
+        svgEl(parent, "circle", {
+          cx: cx, cy: y(96), r: 13, fill: "none", stroke: "#e8e2d4", "stroke-width": 3
+        });
+        svgEl(parent, "text", {
+          x: cx, y: y(72), "text-anchor": "middle",
+          "font-size": 14, "font-weight": 700, fill: "#e8e2d4"
+        }, "郵便");
+        [left + 10, left + width - 18].forEach(function (x) {
+          svgRect(parent, x, y(38), 8, 38 * S, { fill: "#7e2a21" });
+        });
+        svgLine(parent, left, y(130), left + width, y(130), { "class": "measure-line" });
+      }
+      function drawKitchen(parent, cx, width) {
+        var left = cx - width / 2;
+        svgRect(parent, left, y(85), width, 3.5 * S, {
+          rx: 3, fill: "var(--metal)", stroke: "var(--metal-dark)", "stroke-width": 2.5
+        });
+        svgRect(parent, left + 4, y(81.5), width - 8, 81.5 * S, {
+          fill: "var(--card)", stroke: "var(--metal-dark)", "stroke-width": 2.5
+        });
+        svgLine(parent, cx, y(81.5), cx, GROUND, { stroke: "var(--metal-dark)", "stroke-width": 2 });
+        [cx - 12, cx + 12].forEach(function (x) {
+          svgRect(parent, x - 2, y(72), 4, 12 * S, { rx: 2, fill: "var(--metal-dark)" });
+        });
+        /* sink + faucet rising above the counter */
+        svgRect(parent, left + 14, y(85), 44, 3 * S, { fill: "var(--vending-glass)" });
+        svgEl(parent, "path", {
+          d: "M" + (left + 22) + "," + y(85) + " L" + (left + 22) + "," + y(108) +
+             " Q" + (left + 22) + "," + y(113) + " " + (left + 34) + "," + y(112) +
+             " L" + (left + 38) + "," + y(104),
+          fill: "none", stroke: "var(--metal-dark)", "stroke-width": 5, "stroke-linecap": "round"
+        });
+        svgLine(parent, left, y(85), left + width, y(85), { "class": "measure-line" });
+      }
+      function drawBicycle(parent, cx, width) {
+        var wheelR = 34 * S;
+        var rearX = cx - width / 2 + wheelR + 2;
+        var frontX = cx + width / 2 - wheelR - 2;
+        [rearX, frontX].forEach(function (wx) {
+          svgEl(parent, "circle", {
+            cx: wx, cy: GROUND - wheelR, r: wheelR, fill: "none",
+            stroke: "#333d4a", "stroke-width": 4
+          });
+          svgEl(parent, "circle", { cx: wx, cy: GROUND - wheelR, r: 4, fill: "var(--metal-dark)" });
+        });
+        var seatX = rearX + 16, seatY = y(92);
+        var headX = frontX - 14, headY = y(100);
+        var crankX = cx - 6, crankY = y(30);
+        [[rearX, GROUND - wheelR, seatX, seatY], [seatX, seatY, headX, headY],
+         [headX, headY, crankX, crankY], [crankX, crankY, rearX, GROUND - wheelR],
+         [seatX, seatY, crankX, crankY], [headX, headY, frontX, GROUND - wheelR]
+        ].forEach(function (l) {
+          svgLine(parent, l[0], l[1], l[2], l[3],
+            { stroke: "#546b8a", "stroke-width": 4, "stroke-linecap": "round" });
+        });
+        svgLine(parent, seatX - 13, seatY - 4, seatX + 13, seatY - 4,
+          { stroke: "#333d4a", "stroke-width": 6, "stroke-linecap": "round" });
+        svgEl(parent, "path", {
+          d: "M" + headX + "," + headY + " L" + (headX - 4) + "," + y(110) +
+             " Q" + (headX - 14) + "," + y(112) + " " + (headX - 18) + "," + y(106),
+          fill: "none", stroke: "#333d4a", "stroke-width": 4, "stroke-linecap": "round"
+        });
+        svgLine(parent, cx - width / 2, y(110), cx + width / 2, y(110), { "class": "measure-line" });
+      }
       function drawObject(parent, obj, cx, seed) {
         if (obj.id === "door") drawDoor(parent, cx, obj.width);
         else if (obj.id === "vending") drawVending(parent, cx, obj.width);
@@ -1292,6 +1533,11 @@
         else if (obj.id === "fridge") drawFridge(parent, cx, obj.width);
         else if (obj.id === "washer") drawWasher(parent, cx, obj.width);
         else if (obj.id === "car") drawCar(parent, cx, obj.width);
+        else if (obj.id === "chair") drawChair(parent, cx, obj.width);
+        else if (obj.id === "phone") drawPhone(parent, cx, obj.width);
+        else if (obj.id === "postbox") drawPostbox(parent, cx, obj.width);
+        else if (obj.id === "kitchen") drawKitchen(parent, cx, obj.width);
+        else if (obj.id === "bicycle") drawBicycle(parent, cx, obj.width);
         else if (obj.id === "hoop") drawHoop(parent, cx, obj.width);
       }
 
@@ -1301,6 +1547,16 @@
         svgEl(parent, "text", { "class": "cm-label" + cls, x: cx, y: GROUND + 57 }, cm + "cm");
       }
 
+      function visibleOtherIndexes() {
+        var out = [];
+        state.visibleOthers.forEach(function (v, i) { if (v) out.push(i); });
+        return out;
+      }
+      function effectivePartnerIndex() {
+        if (state.visibleOthers[state.partnerIndex]) return state.partnerIndex;
+        var vis = visibleOtherIndexes();
+        return vis.length ? vis[0] : -1;
+      }
       function selectedSlotObjects() {
         return OBJECTS.filter(function (obj) {
           return obj.id !== "ceiling" && state.selectedObjects.indexOf(obj.id) !== -1;
@@ -1313,15 +1569,21 @@
         while (chart.firstChild) chart.removeChild(chart.firstChild);
 
         var slots = selectedSlotObjects();
+        var vis = visibleOtherIndexes();
         var maxCm = 240;
-        maxCm = Math.max(maxCm, her + 18, seed.others[0].cm + 18, seed.others[1].cm + 18);
+        maxCm = Math.max(maxCm, her + 18);
+        vis.forEach(function (i) { maxCm = Math.max(maxCm, seed.others[i].cm + 18); });
         state.selectedObjects.forEach(function(id){ var o=objectById(id); if(o) maxCm=Math.max(maxCm, objectCm(o)+22); });
         maxCm = Math.ceil(maxCm/10)*10;
         S = 518 / maxCm;
         var halfPx = function(cm){ return Math.max(52, cm*0.145*S); };
-        CENTERS[0] = GRID_LEFT + halfPx(seed.others[0].cm) + 14;
-        CENTERS[1] = CENTERS[0] + halfPx(seed.others[0].cm) + halfPx(seed.others[1].cm) + 18;
-        CENTERS[2] = CENTERS[1] + halfPx(seed.others[1].cm) + halfPx(her) + 18;
+        var cursor = GRID_LEFT + 14;
+        var otherCenters = {};
+        vis.forEach(function (i) {
+          otherCenters[i] = cursor + halfPx(seed.others[i].cm);
+          cursor = otherCenters[i] + halfPx(seed.others[i].cm) + 18;
+        });
+        CENTERS[2] = cursor + halfPx(her);
         OBJECT_START = CENTERS[2] + halfPx(her) + 54;
         BRACKET_X = CENTERS[2] + halfPx(her) + 28;
         var slotsWidth = 0;
@@ -1357,8 +1619,9 @@
           slotLeft += obj.width + OBJECT_GAP;
         });
 
-        boy(chart, CENTERS[0], seed.others[0].cm, seed.others[0]);
-        boy(chart, CENTERS[1], seed.others[1].cm, seed.others[1]);
+        vis.forEach(function (i) {
+          boy(chart, otherCenters[i], seed.others[i].cm, seed.others[i]);
+        });
         girl(chart, CENTERS[2], her);
 
         if (firstObject) {
@@ -1380,17 +1643,20 @@
         svgEl(chart, "text", {
           "class": "her-height-label", x: CENTERS[2], y: y(her) - 12
         }, her + "cm");
-        figureLabel(chart, CENTERS[0], seed.others[0].name, seed.others[0].cm, false);
-        figureLabel(chart, CENTERS[1], seed.others[1].name, seed.others[1].cm, false);
+        vis.forEach(function (i) {
+          figureLabel(chart, otherCenters[i], seed.others[i].name, seed.others[i].cm, false);
+        });
         figureLabel(chart, CENTERS[2], HN(), her, true);
 
         var objectText = state.selectedObjects.map(function (id) {
           var obj = objectById(id);
           return objectName(obj, seed) + objectCm(obj) + "cm";
         }).join("、");
+        var othersText = vis.map(function (i) {
+          return seed.others[i].name + seed.others[i].cm + "cm、";
+        }).join("");
         chart.setAttribute("aria-label",
-          seed.label + "の寸法図。" + seed.others[0].name + seed.others[0].cm + "cm、" +
-          seed.others[1].name + seed.others[1].cm + "cm、" + HN() + her + "cm、" +
+          seed.label + "の寸法図。" + othersText + HN() + her + "cm、" +
           fmt1(state.headRatio) + "頭身。比較物は" + (objectText || "なし") +
           "。目盛りは10cmごと。");
       }
@@ -1420,6 +1686,7 @@
       }
 
       var SEATED_SCALE = 1.86;
+      var SEATED_HER_X = 180;
       var SEATED_GROUND = 372;
 
       /* Pose presets / dragged joints. Joints are cm from the hip,
@@ -1474,7 +1741,7 @@
         var metrics = bodyMetrics(h, headLen, isHer);
         var skin = isHer ? "#f2c9a7" : person.skin;
         var hair = isHer ? "#4a3428" : person.hair;
-        var top = isHer ? "#d9c9a8" : person.shirt;
+        var top = isHer ? outfitColors().top : person.shirt;
         var lower = isHer ? skin : person.pants;
 
         function X(cmFromHip) { return hipX + cmFromHip * SEATED_SCALE; }
@@ -1586,7 +1853,7 @@
                " L" + P(kneeX + (ankleX - kneeX) * 0.18 - 2, kneeCenterY + (ankleY - kneeCenterY) * 0.18 + 3) +
                " Q" + P(kneeX - 8, kneeCenterY - 5) + " " + P(8, state.seatCm + 1) +
                " L" + P(-11, state.seatCm + 1) + " Z",
-            fill: "#b0512a", opacity: 0.96
+            fill: outfitColors().skirt, opacity: 0.96
           });
         }
 
@@ -1697,47 +1964,63 @@
         });
         var chart = document.getElementById("seated-chart");
         while (chart.firstChild) chart.removeChild(chart.firstChild);
-        var partner = seed.others[state.partnerIndex];
+        var partnerIdx = effectivePartnerIndex();
+        var partner = partnerIdx >= 0 ? seed.others[partnerIdx] : null;
         var herPerson = { name: HN(), cm: seed.herValue };
-        var maxHead = Math.max(state.seatCm + seed.herValue*0.62, state.seatCm + partner.cm*0.62, 170);
-        SEATED_SCALE = Math.min(1.86, 322/maxHead, 560/Math.max(seed.herValue, partner.cm));
+        var maxHead = Math.max(state.seatCm + seed.herValue*0.62,
+          partner ? state.seatCm + partner.cm*0.62 : 0, 170);
+        SEATED_SCALE = Math.min(1.86, 322/maxHead,
+          560/Math.max(seed.herValue, partner ? partner.cm : 0));
         [0, 50, 100, 150, 200, 250].forEach(function (cm) {
           if (cm > maxHead + 20) return;
           var yy = SEATED_GROUND - cm * SEATED_SCALE;
           svgLine(chart, 48, yy, 738, yy, { "class": "grid-line" + (cm === 0 ? " strong" : "") });
           svgEl(chart, "text", { "class": "grid-label", x: 42, y: yy + 5 }, String(cm));
         });
-        svgLine(chart, 382, 42, 382, SEATED_GROUND, {
-          stroke: "var(--line)", "stroke-width": 1.5, "stroke-dasharray": "4 6"
-        });
-        svgEl(chart, "text", { "class": "detail-title her", x: 190, y: 28 },
+        var herX = partner ? 180 : 340;
+        if (partner) {
+          svgLine(chart, 382, 42, 382, SEATED_GROUND, {
+            stroke: "var(--line)", "stroke-width": 1.5, "stroke-dasharray": "4 6"
+          });
+        }
+        svgEl(chart, "text", { "class": "detail-title her", x: herX + 10, y: 28 },
           HN() + " " + seed.herValue + "cm");
-        svgEl(chart, "text", { "class": "detail-title", x: 532, y: 28 },
-          partner.name + " " + partner.cm + "cm");
-
-        var herMetrics = drawSeatedPerson(chart, 180, herPerson, true);
-        var partnerMetrics = drawSeatedPerson(chart, 522, partner, false);
+        if (partner) {
+          svgEl(chart, "text", { "class": "detail-title", x: 532, y: 28 },
+            partner.name + " " + partner.cm + "cm");
+        }
+        /* drag handler assumes her hip at x=180; keep a global for it */
+        SEATED_HER_X = herX;
+        var herMetrics = drawSeatedPerson(chart, herX, herPerson, true);
+        var partnerMetrics = partner ? drawSeatedPerson(chart, 522, partner, false) : null;
         svgLine(chart, 48, SEATED_GROUND, 738, SEATED_GROUND, { "class": "ground" });
-        svgEl(chart, "text", { "class": "detail-label", x: 180, y: SEATED_GROUND + 30, "text-anchor": "middle" },
+        svgEl(chart, "text", { "class": "detail-label", x: herX, y: SEATED_GROUND + 30, "text-anchor": "middle" },
           "座面" + state.seatCm + "cm");
-        svgEl(chart, "text", { "class": "detail-label", x: 522, y: SEATED_GROUND + 30, "text-anchor": "middle" },
-          "座面" + state.seatCm + "cm");
+        if (partner) {
+          svgEl(chart, "text", { "class": "detail-label", x: 522, y: SEATED_GROUND + 30, "text-anchor": "middle" },
+            "座面" + state.seatCm + "cm");
+        }
 
+        var pm = partnerMetrics || {};
         var rows = [
-          ["座高", herMetrics.sittingHeight, partnerMetrics.sittingHeight],
-          ["床から頭頂", herMetrics.headTop, partnerMetrics.headTop],
-          ["膝の上端", herMetrics.kneeTop, partnerMetrics.kneeTop],
-          ["尻から膝先", herMetrics.buttockKnee, partnerMetrics.buttockKnee],
-          ["肘に合う天板高", herMetrics.idealDesk, partnerMetrics.idealDesk],
-          ["天板裏と膝のすき間", herMetrics.kneeClearance, partnerMetrics.kneeClearance]
+          ["座高", herMetrics.sittingHeight, pm.sittingHeight],
+          ["床から頭頂", herMetrics.headTop, pm.headTop],
+          ["膝の上端", herMetrics.kneeTop, pm.kneeTop],
+          ["尻から膝先", herMetrics.buttockKnee, pm.buttockKnee],
+          ["肘に合う天板高", herMetrics.idealDesk, pm.idealDesk],
+          ["天板裏と膝のすき間", herMetrics.kneeClearance, pm.kneeClearance]
         ];
-        var html =  '<table class="metrics"><thead><tr><th></th><th>' + esc(HN()) + '</th><th>' + esc(partner.name) + '</th><th>差</th></tr></thead><tbody>';
+        var html =  '<table class="metrics"><thead><tr><th></th><th>' + esc(HN()) + '</th>' +
+          (partner ? '<th>' + esc(partner.name) + '</th><th>差</th>' : '') + '</tr></thead><tbody>';
         rows.forEach(function (row) {
           var herClass = row[1] < 0 ? "negative" : "her";
-          var partnerClass = row[2] < 0 ? "negative" : "";
-          html += "<tr><td>" + row[0] + '</td><td class="' + herClass + '">' + fmt1(row[1]) +
-            "cm</td><td class=\"" + partnerClass + '">' + fmt1(row[2]) + "cm</td><td>" +
-            signed1(row[1] - row[2]) + "cm</td></tr>";
+          html += "<tr><td>" + row[0] + '</td><td class="' + herClass + '">' + fmt1(row[1]) + "cm</td>";
+          if (partner) {
+            var partnerClass = row[2] < 0 ? "negative" : "";
+            html += '<td class="' + partnerClass + '">' + fmt1(row[2]) + "cm</td><td>" +
+              signed1(row[1] - row[2]) + "cm</td>";
+          }
+          html += "</tr>";
         });
         html += "</tbody></table>";
         document.getElementById("seated-metrics").innerHTML = html;
@@ -1756,16 +2039,18 @@
         } else {
           note += "足裏は床に着きます。";
         }
-        note += partner.name + "との頭頂差は座っても<strong>" +
-          fmt1(herMetrics.headTop - partnerMetrics.headTop) + "cm</strong>残ります。";
+        if (partner) {
+          note += partner.name + "との頭頂差は座っても<strong>" +
+            fmt1(herMetrics.headTop - partnerMetrics.headTop) + "cm</strong>残ります。";
+        }
         document.getElementById("seated-note").innerHTML = note;
 
         chart.setAttribute("aria-label",
           "椅子に座ったときの比較。座面" + state.seatCm + "cm、机の天板" + state.deskCm +
           "cm。" + HN() + seed.herValue + "cmの頭頂は床から" + fmt1(herMetrics.headTop) +
-          "cm、膝の上端は" + fmt1(herMetrics.kneeTop) + "cm。" + partner.name + partner.cm +
-          "cmの頭頂は" + fmt1(partnerMetrics.headTop) + "cm、膝の上端は" +
-          fmt1(partnerMetrics.kneeTop) + "cm。");
+          "cm、膝の上端は" + fmt1(herMetrics.kneeTop) + "cm。" +
+          (partner ? partner.name + partner.cm + "cmの頭頂は" + fmt1(partnerMetrics.headTop) +
+            "cm、膝の上端は" + fmt1(partnerMetrics.kneeTop) + "cm。" : ""));
       }
 
       /* ---- hand / foot outlines ---- */
@@ -1812,19 +2097,19 @@
       function renderExtremities(seed) {
         var chart = document.getElementById("extremity-chart");
         while (chart.firstChild) chart.removeChild(chart.firstChild);
-        var partner = seed.others[state.partnerIndex];
-        var partnerHand = standardHandCm(partner.cm);
-        var partnerFoot = standardFootCm(partner.cm);
+        var partnerIdx2 = effectivePartnerIndex();
+        var partner = partnerIdx2 >= 0 ? seed.others[partnerIdx2] : null;
+        var partnerHand = partner ? standardHandCm(partner.cm) : 0;
+        var partnerFoot = partner ? standardFootCm(partner.cm) : 0;
 
         svgEl(chart, "text", { "class": "detail-title", x: 82, y: 24 }, "手長");
         svgEl(chart, "text", { "class": "detail-title", x: 262, y: 24 }, "足長");
 
         var handBaseY = 198;
         var handScale = Math.min(5.8, 158/Math.max(state.handCm, partnerHand));
-        var handShapes = [
-          { length: state.handCm, her: true },
-          { length: partnerHand, her: false }
-        ].sort(function (a, b) { return b.length - a.length; });
+        var handShapes = [{ length: state.handCm, her: true }];
+        if (partner) handShapes.push({ length: partnerHand, her: false });
+        handShapes.sort(function (a, b) { return b.length - a.length; });
         handShapes.forEach(function (shape) {
           svgEl(chart, "path", {
             d: handPath(82, handBaseY, shape.length, handScale),
@@ -1848,10 +2133,9 @@
         var footHeelX = 188;
         var footCenterY = 104;
         var footScale = Math.min(4.35, 148/Math.max(state.footCm, partnerFoot));
-        var footShapes = [
-          { length: state.footCm, her: true },
-          { length: partnerFoot, her: false }
-        ].sort(function (a, b) { return b.length - a.length; });
+        var footShapes = [{ length: state.footCm, her: true }];
+        if (partner) footShapes.push({ length: partnerFoot, her: false });
+        footShapes.sort(function (a, b) { return b.length - a.length; });
         footShapes.forEach(function (shape) {
           svgEl(chart, "path", {
             d: footPath(footHeelX, footCenterY, shape.length, footScale),
@@ -1883,20 +2167,305 @@
           "class": "measure-label", x: 262, y: 224, "text-anchor": "middle"
         }, HN() + " " + fmt1(state.footCm) + "cm");
 
-        var html =  '<table class="metrics"><thead><tr><th></th><th>' + esc(HN()) + '</th><th>' + esc(partner.name) + '</th><th>差</th></tr></thead><tbody>';
-        html +=
-          '<tr><td>手長</td><td class="her">' + fmt1(state.handCm) + "cm</td><td>" +
-          fmt1(partnerHand) + "cm</td><td>" + signed1(state.handCm - partnerHand) + "cm</td></tr>" +
-          '<tr><td>足長</td><td class="her">' + fmt1(state.footCm) + "cm</td><td>" +
-          fmt1(partnerFoot) + "cm</td><td>" + signed1(state.footCm - partnerFoot) + "cm</td></tr>" +
+        var html =  '<table class="metrics"><thead><tr><th></th><th>' + esc(HN()) + '</th>' +
+          (partner ? '<th>' + esc(partner.name) + '</th><th>差</th>' : '') + '</tr></thead><tbody>';
+        html += '<tr><td>手長</td><td class="her">' + fmt1(state.handCm) + "cm</td>" +
+          (partner ? "<td>" + fmt1(partnerHand) + "cm</td><td>" + signed1(state.handCm - partnerHand) + "cm</td>" : "") + "</tr>" +
+          '<tr><td>足長</td><td class="her">' + fmt1(state.footCm) + "cm</td>" +
+          (partner ? "<td>" + fmt1(partnerFoot) + "cm</td><td>" + signed1(state.footCm - partnerFoot) + "cm</td>" : "") + "</tr>" +
           "</tbody></table>";
         document.getElementById("extremity-metrics").innerHTML = html;
 
         chart.setAttribute("aria-label",
           "手足の大きさの比較。" + HN() + "の手長" + fmt1(state.handCm) + "cm、足長" +
-          fmt1(state.footCm) + "cm。" + partner.name + "の手長は目安" + fmt1(partnerHand) +
-          "cm、足長は目安" + fmt1(partnerFoot) + "cm。輪郭は手首とかかとをそろえて重ねています。");
+          fmt1(state.footCm) + "cm。" +
+          (partner ? partner.name + "の手長は目安" + fmt1(partnerHand) +
+            "cm、足長は目安" + fmt1(partnerFoot) + "cm。輪郭は手首とかかとをそろえて重ねています。" : ""));
       }
+
+
+      /* ---- ducking under a door (side view, simplified) ---- */
+      var DUCK_GROUND = 372;
+      /* Solve how to get the head top under doorCm:
+         bend the back (theta) first; past ~35 degrees the centre of
+         mass moves too far forward, so the knees bend too (phi) and
+         the hips drop. Search the cheapest combination. */
+      function duckSolve(h, doorCm) {
+        var head = herHeadCm(h);
+        var hipStand = h * 0.52;
+        var torso = h * 0.30;          /* hip -> shoulder */
+        var neckHead = h - hipStand - torso; /* shoulder -> head top, upright */
+        var leg = hipStand - 8;        /* ankle height 8cm */
+        var target = doorCm - 2;       /* keep 2cm clearance */
+        if (h <= target) {
+          return { theta: 0, phi: 0, hipY: hipStand, headTop: h, clear: doorCm - h };
+        }
+        var best = null;
+        for (var theta = 0; theta <= 68; theta += 1) {
+          var tr = theta * Math.PI / 180;
+          /* head/neck bends a little extra relative to the back */
+          var headAngle = Math.min(80, theta * 1.15) * Math.PI / 180;
+          var upperY = torso * Math.cos(tr) + neckHead * Math.cos(headAngle);
+          for (var phi = 0; phi <= 70; phi += 2) {
+            /* knee bend: hips drop, roughly leg*(1-cos(phi/2)) for a squat */
+            var hipY = 8 + leg * Math.cos(phi * Math.PI / 360);
+            var headTop = hipY + upperY;
+            if (headTop > target) continue;
+            /* prefer back bend, but penalise extreme stoop: past 35deg
+               the knees must share the work (centre of mass) */
+            var cost = Math.pow(theta / 24, 2) + Math.pow(phi / 42, 2) +
+              Math.pow(Math.max(0, theta - 42), 2) / 100;
+            if (!best || cost < best.cost) {
+              best = { theta: theta, phi: phi, hipY: hipY, headTop: headTop,
+                       clear: doorCm - headTop, cost: cost };
+            }
+          }
+        }
+        if (!best) { /* cannot fit even fully bent */
+          var tr2 = 68 * Math.PI / 180;
+          var hipY2 = 8 + leg * Math.cos(70 * Math.PI / 360);
+          var headTop2 = hipY2 + torso * Math.cos(tr2) +
+            neckHead * Math.cos(78 * Math.PI / 180);
+          best = { theta: 68, phi: 70, hipY: hipY2, headTop: headTop2,
+                   clear: doorCm - headTop2, cost: 999 };
+        }
+        return best;
+      }
+
+      function renderDuck(seed) {
+        var chart = document.getElementById("duck-chart");
+        if (!chart) return;
+        while (chart.firstChild) chart.removeChild(chart.firstChild);
+        var h = seed.herValue;
+        var doorCm = state.duckDoorCm;
+        var sol = duckSolve(h, doorCm);
+        var head = herHeadCm(h);
+        var oc = outfitColors();
+        var skin = "#f2c9a7", hair = "#4a3428";
+
+        /* walking animation: phase -1..1, door plane at x=0cm.
+           Bend ramps up near the door. */
+        var phase = state.duckPhase;
+        var walkX = 0, bendK = 1, swing = 0;
+        if (phase !== null) {
+          walkX = phase * 190;
+          var dist = Math.abs(walkX);
+          bendK = dist >= 90 ? 0 : (dist <= 25 ? 1 : 1 - (dist - 25) / 65);
+          bendK = bendK * bendK * (3 - 2 * bendK);
+          swing = Math.sin(phase * Math.PI * 7);
+        }
+        var theta = sol.theta * bendK;
+        var phi = sol.phi * bendK;
+        var hipStand = h * 0.52;
+        var leg = hipStand - 8;
+        var hipY = 8 + leg * Math.cos(phi * Math.PI / 360) +
+          (phase !== null ? Math.abs(Math.cos(phase * Math.PI * 7)) * 1.6 : 0);
+        var torso = h * 0.30;
+        var neckHead = h - hipStand - torso;
+        var tr = theta * Math.PI / 180;
+        var headAngle = Math.min(80, theta * 1.15) * Math.PI / 180;
+
+        var maxCm = Math.max(h, doorCm) + 26;
+        var sc = Math.min(1.86, 322 / maxCm);
+        var doorPxX = 400;
+        function X(cmFromDoor) { return doorPxX + cmFromDoor * sc; }
+        function Y(cmHeight) { return DUCK_GROUND - cmHeight * sc; }
+        function P(dx, dy) { return X(dx).toFixed(1) + "," + Y(dy).toFixed(1); }
+
+        [0, 50, 100, 150, 200, 250].forEach(function (cm) {
+          if (cm > maxCm) return;
+          svgLine(chart, 48, Y(cm), 738, Y(cm),
+            { "class": "grid-line" + (cm === 0 ? " strong" : "") });
+          svgEl(chart, "text", { "class": "grid-label", x: 42, y: Y(cm) + 5 }, String(cm));
+        });
+
+        /* door frame: posts either side of the opening, beam at doorCm.
+           She walks left -> right through the plane x=0. */
+        [-46, 46].forEach(function (dx) {
+          svgRect(chart, X(dx) - 5, Y(doorCm + 16), 10, (doorCm + 16) * sc, {
+            fill: "var(--door-fill)", stroke: "var(--door-line)", "stroke-width": 2.5
+          });
+        });
+        svgRect(chart, X(-52), Y(doorCm + 16), 104 * sc, 16 * sc, {
+          fill: "var(--door-fill)", stroke: "var(--door-line)", "stroke-width": 2.5
+        });
+        svgLine(chart, X(-46), Y(doorCm), X(46), Y(doorCm), { "class": "measure-line" });
+        svgEl(chart, "text", {
+          "class": "detail-label", x: X(54), y: Y(doorCm) + 5
+        }, "くぐる高さ" + doorCm + "cm");
+
+        /* body points (cm from door plane, y = height).
+           Hips shift back as the torso leans forward, keeping the
+           centre of mass over the feet. */
+        var shoulderFwd = torso * Math.sin(tr);
+        var headFwd = shoulderFwd + neckHead * Math.sin(headAngle);
+        var hipX = walkX - headFwd * 0.42;
+        var shoulderX = hipX + shoulderFwd;
+        var shoulderY = hipY + torso * Math.cos(tr);
+        var headTopX = hipX + headFwd;
+        var headTopY = shoulderY + neckHead * Math.cos(headAngle);
+        var headCx = shoulderX + (headTopX - shoulderX) * 0.55;
+        var headCy = shoulderY + (headTopY - shoulderY) * 0.55;
+
+        /* legs: thigh + shin, knee forward when bent; swing while walking */
+        var thigh = leg * 0.52, shin = leg * 0.48;
+        [-1, 1].forEach(function (side, idx) {
+          var sw = phase !== null ? swing * side * 13 : (idx === 0 ? -4 : 5);
+          var ankleX = hipX + sw + phi * 0.06;
+          var ankleY = 8 + (phase !== null ? Math.max(0, swing * side) * 5 : 0);
+          var solved = solveKnee({ x: hipX, y: hipY }, { x: ankleX, y: ankleY }, thigh, shin);
+          var knee = solved.knee, ankle = solved.ankle;
+          var opacity = idx === 0 ? 0.45 : 1;
+          svgEl(chart, "path", {
+            d: "M" + P(hipX, hipY) + " L" + P(knee.x, knee.y) + " L" + P(ankle.x, ankle.y),
+            fill: "none", stroke: skin, opacity: opacity,
+            "stroke-width": Math.max(5, h * 0.052 * sc),
+            "stroke-linecap": "round", "stroke-linejoin": "round"
+          });
+          var foot = state.footCm;
+          svgEl(chart, "path", {
+            d: "M" + P(ankle.x - foot * 0.28, Math.max(0, ankle.y - 8)) +
+               " L" + P(ankle.x - foot * 0.28, Math.max(0, ankle.y - 8) + 6) +
+               " Q" + P(ankle.x, Math.max(0, ankle.y - 8) + 8) + " " +
+                     P(ankle.x + foot * 0.62, Math.max(0, ankle.y - 8) + 3) +
+               " L" + P(ankle.x + foot * 0.72, Math.max(0, ankle.y - 8)) + " Z",
+            fill: "#5b3a2a", opacity: opacity
+          });
+          if (idx === 1) {
+            /* skirt follows hip -> knee direction */
+            var hemX = hipX + (knee.x - hipX) * 0.62;
+            var hemY = hipY + (knee.y - hipY) * 0.62 - h * 0.02;
+            svgEl(chart, "path", {
+              d: "M" + P(hipX - h * 0.055, hipY + h * 0.07) +
+                 " L" + P(hipX + h * 0.075, hipY + h * 0.05) +
+                 " L" + P(hemX + h * 0.03, hemY) +
+                 " Q" + P(hemX - h * 0.06, hemY - h * 0.035) + " " +
+                       P(hipX - h * 0.085, hipY - h * 0.06) + " Z",
+              fill: oc.skirt, opacity: 0.97
+            });
+          }
+        });
+
+        /* torso as a thick rounded stroke along the bend */
+        svgEl(chart, "path", {
+          d: "M" + P(hipX, hipY + 2) +
+             " Q" + P(hipX + shoulderFwd * 0.45, hipY + (shoulderY - hipY) * 0.55) +
+             " " + P(shoulderX, shoulderY),
+          fill: "none", stroke: oc.jumper ? oc.skirt : oc.top,
+          "stroke-width": Math.max(9, h * 0.105 * sc), "stroke-linecap": "round"
+        });
+        if (oc.jumper) {
+          svgLine(chart, X(shoulderX - 2), Y(shoulderY - 2), X(headCx - head * 0.18), Y(headCy - head * 0.18),
+            { stroke: oc.top, "stroke-width": Math.max(5, h * 0.05 * sc), "stroke-linecap": "round" });
+        }
+        /* arm hangs from the shoulder, swinging a little while walking */
+        var armSwing = phase !== null ? -swing * 9 : 3;
+        var elbowX = shoulderX + armSwing * 0.5 + theta * 0.06;
+        var elbowY = shoulderY - h * 0.15;
+        var wristX = shoulderX + armSwing + theta * 0.10;
+        var wristY = shoulderY - h * 0.29;
+        svgEl(chart, "path", {
+          d: "M" + P(shoulderX, shoulderY - 2) + " Q" + P(elbowX, elbowY) + " " + P(wristX, wristY),
+          fill: "none", stroke: skin,
+          "stroke-width": Math.max(4.5, h * 0.038 * sc), "stroke-linecap": "round"
+        });
+        svgEl(chart, "circle", {
+          cx: X(wristX), cy: Y(wristY - 2), r: Math.max(4, state.handCm * 0.17 * sc), fill: skin
+        });
+
+        /* head + bob, tilted with the neck angle */
+        svgEl(chart, "ellipse", {
+          cx: X(headCx), cy: Y(headCy),
+          rx: head * 0.31 * sc, ry: head * 0.44 * sc, fill: skin,
+          transform: "rotate(" + (theta * 0.85) + " " + X(headCx) + " " + Y(headCy) + ")"
+        });
+        var hairBackX = headCx - Math.cos(headAngle) * head * 0.30;
+        var hairBackY = headCy + Math.sin(headAngle) * head * 0.30;
+        svgEl(chart, "path", {
+          d: "M" + P(hairBackX, hairBackY - head * 0.55) +
+             " Q" + P(hairBackX - head * 0.22, headCy + head * 0.30) + " " +
+                   P(headTopX, headTopY) +
+             " Q" + P(headCx + head * 0.34, headCy + head * 0.34) + " " +
+                   P(headCx + head * 0.30, headCy + head * 0.02) +
+             " Q" + P(headCx, headCy + head * 0.26) + " " +
+                   P(hairBackX, hairBackY - head * 0.55) + " Z",
+          fill: hair
+        });
+        svgEl(chart, "circle", {
+          cx: X(headCx + head * 0.16), cy: Y(headCy + head * 0.02),
+          r: 2.4, fill: "#33291f"
+        });
+
+        /* centre-of-mass guide: from torso midpoint straight down */
+        var comX = hipX + headFwd * 0.42;
+        svgLine(chart, X(comX), Y(hipY + (shoulderY - hipY) * 0.5), X(comX), Y(0), {
+          stroke: "var(--accent)", "stroke-width": 1.5,
+          "stroke-dasharray": "3 6", opacity: 0.6
+        });
+        svgEl(chart, "text", {
+          "class": "measure-label", x: X(comX) + 6, y: Y(10)
+        }, "重心");
+
+        /* head-top marker */
+        svgLine(chart, X(headTopX - 30), Y(headTopY), X(headTopX + 30), Y(headTopY),
+          { "class": "measure-line" });
+        svgEl(chart, "text", {
+          "class": "measure-label", x: X(headTopX + 34), y: Y(headTopY) + 4
+        }, "頭頂" + fmt1(headTopY) + "cm");
+
+        svgLine(chart, 48, DUCK_GROUND, 738, DUCK_GROUND, { "class": "ground" });
+        svgEl(chart, "text", {
+          "class": "detail-title her", x: 190, y: 28
+        }, HN() + " " + h + "cm");
+
+        /* readout (always the full-bend requirement, not the animation) */
+        document.getElementById("duck-door-value").textContent = doorCm + "cm";
+        var duckSlider = document.getElementById("duck-door-height");
+        if (duckSlider) duckSlider.value = doorCm;
+        document.querySelectorAll("#duck-presets .chip").forEach(function (btn) {
+          btn.setAttribute("aria-pressed",
+            String(Number(btn.getAttribute("data-duck")) === doorCm));
+        });
+        var rows = [
+          ["身長", h + "cm"],
+          ["くぐる高さ", doorCm + "cm"],
+          ["背中の曲げ", "約" + Math.round(sol.theta) + "°"],
+          ["膝の曲げ", "約" + Math.round(sol.phi) + "°"],
+          ["腰の高さ", fmt1(sol.hipY) + "cm（立位" + fmt1(hipStand) + "cm）"],
+          ["曲げた頭頂", fmt1(sol.headTop) + "cm"],
+          ["頭上の余裕", fmt1(sol.clear) + "cm"]
+        ];
+        var html = '<table class="metrics"><tbody>';
+        rows.forEach(function (r) {
+          html += "<tr><td>" + r[0] + '</td><td class="her">' + r[1] + "</td></tr>";
+        });
+        html += "</tbody></table>";
+        document.getElementById("duck-metrics").innerHTML = html;
+
+        var note;
+        if (sol.theta === 0 && sol.phi === 0) {
+          note = esc(HN()) + "は" + h + "cmで、" + doorCm + "cmを曲げずにくぐれます。頭上は<strong>" +
+            fmt1(sol.clear) + "cm</strong>空きます。";
+        } else if (sol.clear < 0) {
+          note = "背中を約" + Math.round(sol.theta) + "°、膝を約" + Math.round(sol.phi) +
+            "°曲げても頭頂は" + fmt1(sol.headTop) + "cmで、<strong>" + fmt1(-sol.clear) +
+            "cm</strong>ぶつかります。かなり無理な高さです。";
+        } else if (sol.phi < 4) {
+          note = "背中を約<strong>" + Math.round(sol.theta) + "°</strong>曲げればくぐれます。" +
+            "膝はほとんど曲げなくて大丈夫です。";
+        } else {
+          note = "背中を約<strong>" + Math.round(sol.theta) + "°</strong>曲げ、" +
+            "重心が前にずれすぎないよう膝も約<strong>" + Math.round(sol.phi) +
+            "°</strong>曲げて腰を" + fmt1(hipStand - sol.hipY) + "cm落とすと、頭頂" +
+            fmt1(sol.headTop) + "cmで余裕" + fmt1(sol.clear) + "cmでくぐれます。";
+        }
+        document.getElementById("duck-note").innerHTML = note;
+        chart.setAttribute("aria-label",
+          "ドアをくぐるときの猫背。" + HN() + h + "cm、くぐる高さ" + doorCm +
+          "cm。背中の曲げ約" + Math.round(sol.theta) + "度、膝の曲げ約" +
+          Math.round(sol.phi) + "度、曲げた頭頂" + fmt1(sol.headTop) + "cm。");
+      }
+
 
       /* ---- readout / controls ---- */
       var heightSlider = document.getElementById("slider");
@@ -1908,6 +2477,7 @@
       var otherSliders = [document.getElementById("other1-height"),
                           document.getElementById("other2-height")];
       var trainDoorSlider = document.getElementById("train-door-height");
+      var duckDoorSlider = document.getElementById("duck-door-height");
 
       function setRangeFill(input) {
         var min = Number(input.min), max = Number(input.max), value = Number(input.value);
@@ -1916,7 +2486,7 @@
       }
       function updateRangeFills() {
         [heightSlider, headRatioSlider, seatSlider, deskSlider, handSlider, footSlider,
-         otherSliders[0], otherSliders[1], trainDoorSlider]
+         otherSliders[0], otherSliders[1], trainDoorSlider, duckDoorSlider]
           .forEach(setRangeFill);
       }
 
@@ -1942,6 +2512,18 @@
         }
         if (obj.id === "meter" && her > obj.cm) {
           return "測定上限を" + (her - obj.cm) + "cm超える";
+        }
+        if (obj.id === "chair") {
+          return "背もたれ上端80cmは" + HN() + "の" + landmarkFor(80, her) + "あたり・座面は45cm";
+        }
+        if (obj.id === "phone") {
+          return "本体上端は頭頂から" + (her - 150) + "cm下・" + landmarkFor(150, her) + "あたり";
+        }
+        if (obj.id === "kitchen") {
+          return "天板85cmは" + HN() + "の" + landmarkFor(85, her) + "あたり";
+        }
+        if (obj.id === "bicycle") {
+          return "ハンドル110cmは" + HN() + "の" + landmarkFor(110, her) + "あたり";
         }
         if (obj.id === "desk") {
           return "天板70cmは" + HN() + "の膝上あたり・身長との差" + (her - 70) + "cm";
@@ -1991,7 +2573,11 @@
         document.getElementById("foot-length-value").textContent = fmt1(state.footCm) + "cm";
 
         var diffs = "";
-        seed.others.forEach(function (p) {
+        if (visibleOtherIndexes().length === 0) {
+          diffs = '<p class="empty-note">比較相手は表示されていません。</p>';
+        }
+        visibleOtherIndexes().forEach(function (vi) {
+          var p = seed.others[vi];
           diffs += '<div class="diff-row"><span class="who">' + esc(p.name) +
             "（" + p.cm + "cm）より</span>" +
             '<span class="amount">' + (her-p.cm>=0?"+":"") + (her - p.cm) + "cm（頭" +
@@ -2030,8 +2616,19 @@
             Number(btn.getAttribute("data-desk")) === state.deskCm));
         });
         document.querySelectorAll("#partner-switch button").forEach(function (btn, index) {
-          btn.setAttribute("aria-pressed", String(index === state.partnerIndex));
+          btn.setAttribute("aria-pressed", String(index === effectivePartnerIndex()));
+          btn.disabled = !state.visibleOthers[index];
           btn.textContent = seed.others[index].name + " " + seed.others[index].cm + "cm";
+        });
+        [0, 1].forEach(function (i) {
+          var tgl = document.getElementById("show-other" + (i + 1));
+          if (tgl) {
+            tgl.setAttribute("aria-pressed", String(state.visibleOthers[i]));
+            tgl.textContent = seed.others[i].name + (state.visibleOthers[i] ? "を表示中" : "は非表示");
+          }
+        });
+        document.querySelectorAll("[data-outfit]").forEach(function (btn) {
+          btn.setAttribute("aria-pressed", String(btn.getAttribute("data-outfit") === state.outfit));
         });
 
         updateRangeFills();
@@ -2049,6 +2646,9 @@
           q.set("desk", state.deskCm); q.set("train", state.trainDoorCm);
           q.set("hand", fmt1(state.handCm)); q.set("foot", fmt1(state.footCm));
           q.set("pose", state.pose);
+          q.set("show", state.visibleOthers.map(function(v){return v?"1":"0";}).join(""));
+          q.set("outfit", state.outfit);
+          q.set("duck", state.duckDoorCm);
           if (state.pose === "custom" && state.poseKnee && state.poseAnkle) {
             q.set("knee", fmt1(state.poseKnee.x) + "," + fmt1(state.poseKnee.y));
             q.set("ankle", fmt1(state.poseAnkle.x) + "," + fmt1(state.poseAnkle.y));
@@ -2061,6 +2661,7 @@
         renderChart(seed);
         renderSeated(seed);
         renderExtremities(seed);
+        renderDuck(seed);
         renderReadout(seed);
         syncUrl();
       }
@@ -2189,7 +2790,7 @@
           var r = chart.getBoundingClientRect();
           var vx = (ev.clientX - r.left) / r.width * 760;
           var vy = (ev.clientY - r.top) / r.height * 430;
-          return { x: (vx - 180) / SEATED_SCALE, y: (SEATED_GROUND - vy) / SEATED_SCALE };
+          return { x: (vx - SEATED_HER_X) / SEATED_SCALE, y: (SEATED_GROUND - vy) / SEATED_SCALE };
         }
         function applyDrag(ev) {
           var seed = SEEDS[state.seedKey];
@@ -2261,6 +2862,49 @@
       trainDoorSlider.addEventListener("input", function () {
         state.trainDoorCm = Number(trainDoorSlider.value);
         renderAll();
+      });
+      [0, 1].forEach(function (i) {
+        document.getElementById("show-other" + (i + 1)).addEventListener("click", function () {
+          state.visibleOthers[i] = !state.visibleOthers[i];
+          renderAll();
+        });
+      });
+      document.querySelectorAll("[data-outfit]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.outfit = btn.getAttribute("data-outfit");
+          renderAll();
+        });
+      });
+      duckDoorSlider.addEventListener("input", function () {
+        state.duckDoorCm = Number(duckDoorSlider.value);
+        renderAll();
+      });
+      document.querySelectorAll("#duck-presets .chip").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          state.duckDoorCm = Number(btn.getAttribute("data-duck"));
+          renderAll();
+        });
+      });
+      var walkTimer = null;
+      document.getElementById("play-walk").addEventListener("click", function () {
+        var btn = this;
+        if (walkTimer) {
+          clearInterval(walkTimer); walkTimer = null;
+          state.duckPhase = null; btn.textContent = "▶ 歩いてくぐる";
+          renderAll(); return;
+        }
+        btn.textContent = "■ 停止";
+        var t0 = Date.now(), dur = 4200;
+        walkTimer = setInterval(function () {
+          var k = Math.min(1, (Date.now() - t0) / dur);
+          state.duckPhase = -1 + 2 * k;
+          renderDuck(SEEDS[state.seedKey]);
+          if (k >= 1) {
+            clearInterval(walkTimer); walkTimer = null;
+            state.duckPhase = null; btn.textContent = "▶ 歩いてくぐる";
+            renderAll();
+          }
+        }, 40);
       });
 
       /* ---- generic-tool extras: names, number input, animation, share, PNG ---- */
@@ -2371,6 +3015,14 @@
           return parts.length === 2 && isFinite(x) && isFinite(yv) ? { x: x, y: yv } : null;
         }
         state.poseKnee = joint("knee"); state.poseAnkle = joint("ankle");
+        var showParam = q.get("show");
+        if (/^[01]{2}$/.test(showParam || "")) {
+          state.visibleOthers = [showParam[0] === "1", showParam[1] === "1"];
+        }
+        var outfitParam = q.get("outfit");
+        if (["normal", "jumper", "pleats"].indexOf(outfitParam) !== -1) state.outfit = outfitParam;
+        var duckParam = num("duck", 140, 230);
+        if (duckParam !== null) state.duckDoorCm = duckParam;
         if (state.pose === "custom" && !(state.poseKnee && state.poseAnkle)) state.pose = "auto";
         document.getElementById("her-name").value = HN();
         document.getElementById("other1-name").value = seed.others[0].name;
