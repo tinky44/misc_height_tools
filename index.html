@@ -1013,9 +1013,11 @@
         var shoulderHalf = h * 0.082 * widthFactor;
         var waistH = h * 0.62, waistHalf = h * 0.066 * widthFactor;
         /* 制服系（ジャンパー／プリーツ）は膝丈・広げすぎない台形。
-           膝は床から約0.27h+8cmなので、裾はその少し上に置く。 */
-        var hemH = oc.pleats ? h * 0.27 + 14 : h * 0.435;
-        var hemHalf = h * (oc.pleats ? 0.112 : 0.135) * Math.pow(widthFactor, 0.6);
+           脚の描画で膝の折れ目は床から0.27h（190cmで51.3cm）。
+           裾はその少し上、0.27h+4cm（190cmで55.3cm）に置く。
+           以前は+14cmで裾65cmとなり、膝よりかなり上だった。 */
+        var hemH = oc.pleats ? h * 0.27 + 4 : h * 0.435;
+        var hemHalf = h * (oc.pleats ? 0.088 : 0.135) * Math.pow(widthFactor, 0.6);
         var legDx = h * 0.045;
 
         [-1, 1].forEach(function (side) {
@@ -1850,13 +1852,14 @@
         });
 
         if (isHer) {
-          /* 制服系は膝丈：裾の前下がりを膝の少し手前で止め、
-             広げすぎない台形にする。いつもの服は従来どおり膝下まで。 */
+          /* 制服系は膝丈：裾の前下がりを膝を覆うところまで伸ばし
+             （膝→足首方向へ10%、膝中心より下）、広げすぎない台形に。
+             いつもの服は従来どおり膝下まで。 */
           var soc = outfitColors();
-          var hemF = soc.pleats ? 0.0 : 0.18;
-          var hemDrop = soc.pleats ? 1 : 3;
-          var hemBackX = soc.pleats ? kneeX - 16 : kneeX - 8;
-          var hemBackY = soc.pleats ? kneeCenterY - 9 : kneeCenterY - 5;
+          var hemF = soc.pleats ? 0.10 : 0.18;
+          var hemDrop = soc.pleats ? -2 : 3;
+          var hemBackX = soc.pleats ? kneeX - 20 : kneeX - 8;
+          var hemBackY = soc.pleats ? kneeCenterY - 12 : kneeCenterY - 5;
           svgEl(parent, "path", {
             d: "M" + P(-9, waistY + 3) +
                " L" + P(8, waistY + 3) +
@@ -2300,8 +2303,10 @@
           fill: "var(--door-fill)", stroke: "var(--door-line)", "stroke-width": 2.5
         });
         svgLine(chart, X(-46), Y(doorCm), X(46), Y(doorCm), { "class": "measure-line" });
+        /* door label on the LEFT of the frame: the head-top label sits
+           on the right at nearly the same height and they overlapped */
         svgEl(chart, "text", {
-          "class": "detail-label", x: X(54), y: Y(doorCm) + 5
+          "class": "detail-label", x: X(-54), y: Y(doorCm) + 5, "text-anchor": "end"
         }, "くぐる高さ" + doorCm + "cm");
 
         /* body points (cm from door plane, y = height).
@@ -2347,13 +2352,14 @@
           });
           if (idx === 1) {
             /* skirt follows hip -> knee direction.
-               制服系は膝丈：裾を膝近くまで下げ、広げすぎない台形に。 */
-            var hemF2 = oc.pleats ? 0.92 : 0.62;
+               制服系は膝丈：裾を膝の位置まで下げ（hemF2=1.0、さらに
+               膝より少し下）、前後の広がりを絞った台形に。 */
+            var hemF2 = oc.pleats ? 1.0 : 0.62;
             var hemX = hipX + (knee.x - hipX) * hemF2;
             var hemY = hipY + (knee.y - hipY) * hemF2 - h * 0.02;
-            var hemFront = oc.pleats ? 0.015 : 0.03;
-            var hemBack = oc.pleats ? 0.035 : 0.06;
-            var hemBackTop = oc.pleats ? 0.07 : 0.085;
+            var hemFront = oc.pleats ? 0.008 : 0.03;
+            var hemBack = oc.pleats ? 0.022 : 0.06;
+            var hemBackTop = oc.pleats ? 0.055 : 0.085;
             svgEl(chart, "path", {
               d: "M" + P(hipX - h * 0.055, hipY + h * 0.07) +
                  " L" + P(hipX + h * 0.075, hipY + h * 0.05) +
@@ -2444,7 +2450,10 @@
         svgLine(chart, X(headTopX - 30), Y(headTopY), X(headTopX + 30), Y(headTopY),
           { "class": "measure-line" });
         svgEl(chart, "text", {
-          "class": "measure-label", x: X(headTopX + 34), y: Y(headTopY) + 4
+          "class": "measure-label", x: X(headTopX + 34),
+          /* drop below the marker when close to the door height so it
+             does not collide with the door beam / label */
+          y: Y(headTopY) + (Math.abs(doorCm - headTopY) < 14 ? 20 : 4)
         }, "頭頂" + fmt1(headTopY) + "cm");
 
         svgLine(chart, 48, DUCK_GROUND, 738, DUCK_GROUND, { "class": "ground" });
