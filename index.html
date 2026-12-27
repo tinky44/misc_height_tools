@@ -1012,7 +1012,10 @@
         var widthFactor = Math.pow(9 / state.headRatio, 0.18);
         var shoulderHalf = h * 0.082 * widthFactor;
         var waistH = h * 0.62, waistHalf = h * 0.066 * widthFactor;
-        var hemH = h * (oc.pleats ? 0.455 : 0.435), hemHalf = h * (oc.pleats ? 0.148 : 0.135) * Math.pow(widthFactor, 0.6);
+        /* 制服系（ジャンパー／プリーツ）は膝丈・広げすぎない台形。
+           膝は床から約0.27h+8cmなので、裾はその少し上に置く。 */
+        var hemH = oc.pleats ? h * 0.27 + 14 : h * 0.435;
+        var hemHalf = h * (oc.pleats ? 0.112 : 0.135) * Math.pow(widthFactor, 0.6);
         var legDx = h * 0.045;
 
         [-1, 1].forEach(function (side) {
@@ -1847,13 +1850,20 @@
         });
 
         if (isHer) {
+          /* 制服系は膝丈：裾の前下がりを膝の少し手前で止め、
+             広げすぎない台形にする。いつもの服は従来どおり膝下まで。 */
+          var soc = outfitColors();
+          var hemF = soc.pleats ? 0.0 : 0.18;
+          var hemDrop = soc.pleats ? 1 : 3;
+          var hemBackX = soc.pleats ? kneeX - 16 : kneeX - 8;
+          var hemBackY = soc.pleats ? kneeCenterY - 9 : kneeCenterY - 5;
           svgEl(parent, "path", {
             d: "M" + P(-9, waistY + 3) +
                " L" + P(8, waistY + 3) +
-               " L" + P(kneeX + (ankleX - kneeX) * 0.18 - 2, kneeCenterY + (ankleY - kneeCenterY) * 0.18 + 3) +
-               " Q" + P(kneeX - 8, kneeCenterY - 5) + " " + P(8, state.seatCm + 1) +
+               " L" + P(kneeX + (ankleX - kneeX) * hemF - 2, kneeCenterY + (ankleY - kneeCenterY) * hemF + hemDrop) +
+               " Q" + P(hemBackX, hemBackY) + " " + P(8, state.seatCm + 1) +
                " L" + P(-11, state.seatCm + 1) + " Z",
-            fill: outfitColors().skirt, opacity: 0.96
+            fill: soc.skirt, opacity: 0.96
           });
         }
 
@@ -2336,15 +2346,20 @@
             fill: "#5b3a2a", opacity: opacity
           });
           if (idx === 1) {
-            /* skirt follows hip -> knee direction */
-            var hemX = hipX + (knee.x - hipX) * 0.62;
-            var hemY = hipY + (knee.y - hipY) * 0.62 - h * 0.02;
+            /* skirt follows hip -> knee direction.
+               制服系は膝丈：裾を膝近くまで下げ、広げすぎない台形に。 */
+            var hemF2 = oc.pleats ? 0.92 : 0.62;
+            var hemX = hipX + (knee.x - hipX) * hemF2;
+            var hemY = hipY + (knee.y - hipY) * hemF2 - h * 0.02;
+            var hemFront = oc.pleats ? 0.015 : 0.03;
+            var hemBack = oc.pleats ? 0.035 : 0.06;
+            var hemBackTop = oc.pleats ? 0.07 : 0.085;
             svgEl(chart, "path", {
               d: "M" + P(hipX - h * 0.055, hipY + h * 0.07) +
                  " L" + P(hipX + h * 0.075, hipY + h * 0.05) +
-                 " L" + P(hemX + h * 0.03, hemY) +
-                 " Q" + P(hemX - h * 0.06, hemY - h * 0.035) + " " +
-                       P(hipX - h * 0.085, hipY - h * 0.06) + " Z",
+                 " L" + P(hemX + h * hemFront, hemY) +
+                 " Q" + P(hemX - h * hemBack, hemY - h * 0.035) + " " +
+                       P(hipX - h * hemBackTop, hipY - h * 0.06) + " Z",
               fill: oc.skirt, opacity: 0.97
             });
           }
